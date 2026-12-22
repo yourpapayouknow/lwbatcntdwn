@@ -5,6 +5,15 @@ extern int posix_spawnattr_set_persona_np(const posix_spawnattr_t *attr, uid_t p
 extern int posix_spawnattr_set_persona_uid_np(const posix_spawnattr_t *attr, uid_t uid);
 extern int posix_spawnattr_set_persona_gid_np(const posix_spawnattr_t *attr, uid_t gid);
 
+// 返回当前平台的配置路径。
+static NSString *lb_cfgpath(void) {
+#if TARGET_OS_SIMULATOR
+    return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Preferences/com.iwmeiagent.lowbatcntdwn.plist"];
+#else
+    return LB_PREF_PATH;
+#endif
+}
+
 // 生成经过边界校验的配置。
 static NSDictionary *lb_normcfg(NSDictionary *input) {
     NSInteger threshold = [input[@"threshold"] integerValue];
@@ -14,27 +23,47 @@ static NSDictionary *lb_normcfg(NSDictionary *input) {
     NSNumber *enabled = input[@"enabled"] ?: @YES;
     NSNumber *vibrate = input[@"vibrate"] ?: @YES;
     NSNumber *sound = input[@"sound"] ?: @NO;
+    NSNumber *startValue = input[@"sleepStart"];
+    NSNumber *endValue = input[@"sleepEnd"];
+    NSInteger start = [startValue isKindOfClass:NSNumber.class] ? startValue.integerValue : LBSlpStart;
+    NSInteger end = [endValue isKindOfClass:NSNumber.class] ? endValue.integerValue : LBSlpEnd;
+    if (start < 0 || start >= LBMinsDay || end < 0 || end >= LBMinsDay || start == end) {
+        start = LBSlpStart;
+        end = LBSlpEnd;
+    }
     return @{
         @"threshold": @(threshold),
         @"duration": @(duration),
         @"enabled": @([enabled boolValue]),
         @"vibrate": @([vibrate boolValue]),
         @"sound": @([sound boolValue]),
+        @"sleepStart": @(start),
+        @"sleepEnd": @(end),
     };
 }
 
 // 读取共享配置文件。
 NSDictionary *lb_ldcfg(void) {
-    NSDictionary *stored = [NSDictionary dictionaryWithContentsOfFile:LB_PREF_PATH];
+    NSDictionary *stored = [NSDictionary dictionaryWithContentsOfFile:lb_cfgpath()];
     return lb_normcfg(stored ?: @{});
 }
 
 // 保存共享配置文件。
 BOOL lb_svcfg(NSDictionary *config) {
     NSDictionary *normalized = lb_normcfg(config ?: @{});
-    BOOL saved = [normalized writeToFile:LB_PREF_PATH atomically:YES];
+    BOOL saved = [normalized writeToFile:lb_cfgpath() atomically:YES];
     if (saved) notify_post(LB_CFG_NOTE);
     return saved;
+}
+
+// 请求停止监控。
+void lb_stop(void) {
+    notify_post(LB_STOP_NOTE);
+}
+
+// 请求显示测试弹窗。
+void lb_test(void) {
+    notify_post(LB_TEST_NOTE);
 }
 
 // 返回当前可执行文件路径。

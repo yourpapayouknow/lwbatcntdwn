@@ -54,16 +54,22 @@ int lb_snzdur(int count) {
     return 0;
 }
 
-// 检查给定时间是否属于夜间锁定区间。
-bool lb_chknght(int hour, int minute) {
-    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return false;
-    int mins = hour * 60 + minute;
-    return (mins >= (23 * 60 + 30)) || (mins < (7 * 60));
+// 计算睡眠时段的分钟数。
+int lb_slplen(int start, int end) {
+    if (start < 0 || start >= LBMinsDay || end < 0 || end >= LBMinsDay) return 0;
+    return (end - start + LBMinsDay) % LBMinsDay;
+}
+
+// 检查当天分钟数是否属于睡眠时段。
+bool lb_chknght(int minute, int start, int end) {
+    int length = lb_slplen(start, end);
+    if (!length || minute < 0 || minute >= LBMinsDay) return false;
+    return (minute - start + LBMinsDay) % LBMinsDay < length;
 }
 
 // 判定是否应显示夜间锁定弹窗。
-bool lb_shwnght(int hour, int minute, double now, double expire) {
-    if (!lb_chknght(hour, minute)) return false;
+bool lb_shwnght(int minute, int start, int end, double now, double expire) {
+    if (!lb_chknght(minute, start, end)) return false;
     if (expire > 0.0 && now < expire) return false;
     return true;
 }

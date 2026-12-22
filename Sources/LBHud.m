@@ -109,11 +109,11 @@ static void lb_setlowpower(BOOL enable) {
     }
 }
 
-// 判断当前是否处于夜间锁定保护时段。
-static BOOL lb_isnight(void) {
-    NSCalendar *calendar = NSCalendar.currentCalendar;
-    NSDateComponents *comps = [calendar components:(NSCalendarUnitHour | NSCalendarUnitMinute) fromDate:[NSDate date]];
-    return lb_chknght((int)comps.hour, (int)comps.minute);
+// 读取设备本地时间在当天的分钟数。
+static int lb_tmmin(NSDate *date) {
+    NSDateComponents *comps = [NSCalendar.currentCalendar components:(NSCalendarUnitHour | NSCalendarUnitMinute)
+                                                             fromDate:date];
+    return (int)comps.hour * 60 + (int)comps.minute;
 }
 
 // 生成带月亮睡眠镂空的大锁图标。
@@ -166,6 +166,8 @@ static UIImage *lb_mklockimg(CGFloat pt) {
 @property(nonatomic, assign) BOOL vibrateEnabled;
 @property(nonatomic, assign) BOOL soundEnabled;
 @property(nonatomic, assign) BOOL nightLocked;
+@property(nonatomic, assign) int sleepStart;
+@property(nonatomic, assign) int sleepEnd;
 @property(nonatomic, assign) int nightSnoozeCount;
 @property(nonatomic, assign) NSTimeInterval nightSnoozeExpire;
 @property(nonatomic, assign) BOOL alerted;
@@ -334,6 +336,8 @@ static void lb_onhidevt(void *target, void *refcon, void *service, void *event) 
     NSDictionary *config = lb_ldcfg();
     self.vibrateEnabled = [config[@"vibrate"] boolValue];
     self.soundEnabled = [config[@"sound"] boolValue];
+    self.sleepStart = [config[@"sleepStart"] intValue];
+    self.sleepEnd = [config[@"sleepEnd"] intValue];
     lb_init(&_state, [config[@"threshold"] intValue], [config[@"duration"] intValue]);
 
     if (lb_canshake()) {
@@ -365,13 +369,15 @@ static void lb_onhidevt(void *target, void *refcon, void *service, void *event) 
 
 // 执行夜间暂缓逻辑。
 - (void)doSnz {
-    if (!lb_isnight() || !self.nightLocked || _state.mode != LBModeHidden) return;
+    NSDate *date = [NSDate date];
+    if (!self.nightLocked || _state.mode != LBModeHidden ||
+        !lb_chknght(lb_tmmin(date), self.sleepStart, self.sleepEnd)) return;
     int duration = lb_snzdur(self.nightSnoozeCount);
     if (duration <= 0) return;
 
     self.tchTrig = YES;
     self.nightSnoozeCount++;
-    self.nightSnoozeExpire = [NSDate date].timeIntervalSinceReferenceDate + (NSTimeInterval)duration;
+    self.nightSnoozeExpire = date.timeIntervalSinceReferenceDate + (NSTimeInterval)duration;
     lb_dovibrate(self.rigidImpact);
     [self evalBat:NO];
 }
@@ -414,6 +420,8 @@ static void lb_onhidevt(void *target, void *refcon, void *service, void *event) 
     }
     self.vibrateEnabled = [config[@"vibrate"] boolValue];
     self.soundEnabled = [config[@"sound"] boolValue];
+    self.sleepStart = [config[@"sleepStart"] intValue];
+    self.sleepEnd = [config[@"sleepEnd"] intValue];
     if (!self.vibrateEnabled) {
         [self stopVibrateTimer];
     }
@@ -451,9 +459,9 @@ static void lb_onhidevt(void *target, void *refcon, void *service, void *event) 
     lb_feed(&_state, self.forcedTest ? 0 : percent, charging);
     if (tick && !charging && _state.mode == LBModeCount) lb_tick(&_state);
 
-    NSCalendar *calendar = NSCalendar.currentCalendar;
-    NSDateComponents *comps = [calendar components:(NSCalendarUnitHour | NSCalendarUnitMinute) fromDate:[NSDate date]];
-    BOOL isNight = lb_chknght((int)comps.hour, (int)comps.minute);
+    NSDate *date = [NSDate date];
+    int minute = lb_tmmin(date);
+    BOOL isNight = lb_chknght(minute, self.sleepStart, self.sleepEnd);
     BOOL isLowBat = (_state.mode == LBModeCount || _state.mode == LBModeHold);
     if (isLowBat) {
         self.nightLocked = NO;
@@ -479,8 +487,8 @@ static void lb_onhidevt(void *target, void *refcon, void *service, void *event) 
             if (self.snzTimer) { [self.snzTimer invalidate]; self.snzTimer = nil; }
             self.tchTrig = NO;
         } else {
-            NSTimeInterval now = [NSDate date].timeIntervalSinceReferenceDate;
-            BOOL locked = lb_shwnght((int)comps.hour, (int)comps.minute, now, self.nightSnoozeExpire);
+            BOOL locked = lb_shwnght(minute, self.sleepStart, self.sleepEnd,
+                                   date.timeIntervalSinceReferenceDate, self.nightSnoozeExpire);
             if (!locked && self.nightLocked) {
                 if (self.snzTimer) { [self.snzTimer invalidate]; self.snzTimer = nil; }
                 self.tchTrig = NO;

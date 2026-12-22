@@ -66,40 +66,43 @@ static void tst_snz(void) {
 
 // 验证夜间锁定时段判定。
 static void tst_nght(void) {
-    assert(!lb_chknght(-1, 0));
-    assert(!lb_chknght(24, 0));
-    assert(!lb_chknght(7, 60));
-    assert(!lb_chknght(23, 29));
-    assert(lb_chknght(23, 30));
-    assert(lb_chknght(23, 59));
-    assert(lb_chknght(0, 0));
-    assert(lb_chknght(6, 59));
-    assert(!lb_chknght(7, 0));
-    assert(!lb_chknght(7, 1));
-    assert(!lb_chknght(12, 0));
+    assert(lb_slplen(LBSlpStart, LBSlpEnd) == 450);
+    assert(!lb_chknght(-1, LBSlpStart, LBSlpEnd));
+    assert(!lb_chknght(LBMinsDay, LBSlpStart, LBSlpEnd));
+    assert(!lb_chknght(LBSlpStart - 1, LBSlpStart, LBSlpEnd));
+    assert(lb_chknght(LBSlpStart, LBSlpStart, LBSlpEnd));
+    assert(lb_chknght(1439, LBSlpStart, LBSlpEnd));
+    assert(lb_chknght(0, LBSlpStart, LBSlpEnd));
+    assert(lb_chknght(LBSlpEnd - 1, LBSlpStart, LBSlpEnd));
+    assert(!lb_chknght(LBSlpEnd, LBSlpStart, LBSlpEnd));
+    assert(!lb_chknght(720, LBSlpStart, LBSlpEnd));
+
+    // 验证自定义时段和最短窗口。
+    assert(lb_slplen(540, 555) == 15);
+    assert(!lb_chknght(539, 540, 555));
+    assert(lb_chknght(540, 540, 555));
+    assert(lb_chknght(554, 540, 555));
+    assert(!lb_chknght(555, 540, 555));
+    assert(lb_slplen(1439, 0) == 1);
+    assert(lb_chknght(1439, 1439, 0));
+    assert(!lb_chknght(0, 1439, 0));
+
+    // 验证非法时段不会触发。
+    assert(lb_slplen(0, 0) == 0);
+    assert(lb_slplen(-1, 0) == 0);
+    assert(lb_slplen(0, LBMinsDay) == 0);
+    assert(!lb_chknght(0, 0, 0));
 }
 
 // 验证弹窗显示判定与早晨/暂缓边界条件。
 static void tst_shw(void) {
-    // 白天无论是否有暂缓时间均不弹窗。
-    assert(!lb_shwnght(7, 0, 1000.0, 0.0));
-    assert(!lb_shwnght(7, 0, 1000.0, 2000.0));
-    assert(!lb_shwnght(12, 0, 1000.0, 0.0));
-    assert(!lb_shwnght(23, 29, 1000.0, 0.0));
-
-    // 刚刚跨过 07:00 晨间解除点。
-    assert(!lb_shwnght(7, 0, 1000.0, 500.0));
-    assert(!lb_shwnght(7, 0, 1000.0, 1500.0));
-
-    // 06:59 临近早晨点：无暂缓应弹窗，暂缓未过期不弹窗，过期恢复弹窗。
-    assert(lb_shwnght(6, 59, 1000.0, 0.0));
-    assert(!lb_shwnght(6, 59, 1000.0, 1001.0));
-    assert(lb_shwnght(6, 59, 1000.0, 999.0));
-
-    // 23:30 刚进入夜间点：无暂缓应弹窗。
-    assert(lb_shwnght(23, 30, 1000.0, 0.0));
-    assert(!lb_shwnght(23, 30, 1000.0, 1001.0));
-    assert(lb_shwnght(23, 30, 1000.0, 1000.0));
+    int start = 22 * 60;
+    int end = 8 * 60;
+    assert(!lb_shwnght(start - 1, start, end, 1000.0, 0.0));
+    assert(!lb_shwnght(end, start, end, 1000.0, 2000.0));
+    assert(lb_shwnght(start, start, end, 1000.0, 0.0));
+    assert(!lb_shwnght(end - 1, start, end, 1000.0, 1001.0));
+    assert(lb_shwnght(end - 1, start, end, 1000.0, 1000.0));
 }
 
 // 运行全部状态机测试。

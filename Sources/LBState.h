@@ -16,6 +16,13 @@ typedef struct {
     LBMode mode;
 } LBState;
 
+// 定义一天的分钟数和默认睡眠时段。
+enum {
+    LBMinsDay = 24 * 60,
+    LBSlpStart = 23 * 60 + 30,
+    LBSlpEnd = 7 * 60,
+};
+
 // 初始化低电量状态。
 void lb_init(LBState *state, int threshold, int duration);
 
@@ -31,11 +38,14 @@ bool lb_tick(LBState *state);
 // 获取夜间暂缓时长秒数。
 int lb_snzdur(int count);
 
-// 检查给定时间是否属于夜间锁定区间。
-bool lb_chknght(int hour, int minute);
+// 计算睡眠时段的分钟数。
+int lb_slplen(int start, int end);
+
+// 检查当天分钟数是否属于睡眠时段。
+bool lb_chknght(int minute, int start, int end);
 
 // 判定是否应显示夜间锁定弹窗。
-bool lb_shwnght(int hour, int minute, double now, double expire);
+bool lb_shwnght(int minute, int start, int end, double now, double expire);
 
 #endif
 

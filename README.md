@@ -42,7 +42,7 @@ make package
 make inspect
 ```
 
-构建产物为 `build/LowBatCountdown-1.0.2.tipa`。`make all` 会依次运行测试和打包。
+构建产物为 `build/LowBatCountdown-v1.1.0.tipa`。`make all` 会依次运行测试和打包。
 
 ### 安装到设备
 
@@ -60,14 +60,16 @@ make inspect
 ## 项目结构
 
 ```text
-Sources/                 Objective-C UI、HUD 和进程启动逻辑
+Sources/                 SwiftUI 界面、Objective-C HUD 与进程启动逻辑
 Sources/LBState.*        可测试的低电量状态机
 Tests/test_state.c       状态机单元测试
-Resources/               Info.plist、权限和 App 图标
-DEVICE_TEST.md           TrollStore 真机验收清单
+Resources/               Info.plist、权限、头像与 App 图标
+docs/                    设计、真机验收与项目过程文档
+scripts/                 图标生成与局域网安装页脚本
+assets/                  README 徽章图片
 Makefile                 测试、打包和产物检查
 ```
 
 ## 真机验收
 
-详细步骤见 [DEVICE_TEST.md](DEVICE_TEST.md)，包括测试弹窗、真实低电量触发、重复通知处理和充电解除行为。
+详细步骤见 [DEVICE_TEST.md](docs/DEVICE_TEST.md)，包括测试弹窗、真实低电量触发、重复通知处理和充电解除行为。

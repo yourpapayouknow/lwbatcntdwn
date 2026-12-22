@@ -53,9 +53,6 @@ extern char **environ;
 @property(nonatomic, strong) UIWindow *window;
 @end
 
-@interface LBSetCtl : UIViewController
-@end
-
 @interface LBHudApp : UIApplication
 @end
 
@@ -87,6 +84,12 @@ BOOL lb_svcfg(NSDictionary *config);
 
 // 启动全局监控进程。
 BOOL lb_spawn(void);
+
+// 请求停止监控。
+void lb_stop(void);
+
+// 请求显示测试弹窗。
+void lb_test(void);
 
 // 运行全局 HUD 进程。
 int lb_hudmain(void);

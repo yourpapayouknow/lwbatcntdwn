@@ -1,3 +1,4 @@
+/reference/
 /refrence/
 /build/
 /.theos/
@@ -6,3 +7,4 @@
 *.tipa
 history/
 .codegraph/
+launchcc_*.command
