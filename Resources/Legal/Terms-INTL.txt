@@ -1,0 +1,107 @@
+LowBat Countdown Terms of Service
+Last Updated: December 22, 2026
+
+The Gist
+
+These Terms of Service ("Terms") describe our commitments to you and your rights and responsibilities when you use LowBat Countdown (the "App"). The App is provided by iwmei Team ("iwmei Team", "we", "us", or "our"). Please read these Terms carefully and reach out to us at realyourpapa@gmail.com if you have any questions. If you do not agree to these Terms, do not use the App.
+
+The App is a local, offline low-battery reminder utility for iOS and iPadOS devices distributed through TrollStore. It does not provide an online service, does not require an account, and does not collect or upload personal information to our servers.
+
+1. Who's Who and Scope of These Terms
+"You" means any individual or entity using the App. If you use the App on behalf of another person or entity, you represent and warrant that you are authorized to accept these Terms on that person's or entity's behalf, and that you and that person or entity will be responsible for compliance with these Terms.
+These Terms govern your access to and use of the App, including its settings, status display, full-screen low-battery overlay, sleep monitoring, test alert, and About/Diagnostics features. They do not govern third-party services you may access through links in the App, such as GitHub, TrollStore, or your email provider; those services are governed by their own terms and privacy policies.
+
+2. Your Use of the App and Device Requirements
+The App is designed for arm64 iPhone and iPad devices running iOS/iPadOS 15.0-16.6.1 or 16.7 RC with TrollStore installed. Installation and use may require Developer Mode or other system settings, and the App relies on private UIKit, SpringBoard, BackBoard, and related system capabilities. You are responsible for confirming that your device and system version are compatible before installing the App.
+The App does not require an account, registration, password, or login credentials. You are solely responsible and liable for your use of the App and for maintaining the security of your device, your lock screen, and any TrollStore or system permissions. You should not install modified builds or plug-ins from untrusted sources. Installing or using TrollStore and private system capabilities may affect your device's warranty, stability, or security; you use the App at your own risk.
+If you would like to learn about how the App handles information, please refer to our Privacy Policy, available in the App under About > Privacy Policy.
+
+3. Minimum Age Requirements
+The App is not directed to children. You are not allowed to access or use the App if you are under the age of 13 (or 16 in the European Economic Area, Switzerland, or the United Kingdom). If you use the App, you represent that you are at least 13 (or 16 in those regions) and that you can legally form a binding contract with us. If you are under 18 years of age (or the legal age of majority where you live), you may use the App only under the supervision of a parent or legal guardian who agrees to these Terms.
+
+4. Responsibility of Users and Third-Party Content
+We have not reviewed, and cannot review, all content, software, or services made available by third parties through links in the App, including GitHub pages, TrollStore, or email services. We are not responsible for any use or effects of third-party content or third-party websites. In particular:
+- We do not control third-party websites or services.
+- A link to or from the App does not represent or imply that we endorse any third-party website or service.
+- We do not endorse any third-party content or represent that it is accurate, useful, or free from harmful components.
+- You are fully responsible for any modifications you make to the App, for any build or package you distribute, and for any harm resulting from your use or distribution.
+- You are responsible for taking the necessary precautions to protect yourself and your device from viruses, worms, Trojan horses, and other harmful or destructive content.
+- We are not a party to, and will have no responsibility or liability for, any communications, transactions, interactions, or disputes between you and any third-party provider.
+
+5. Fees, Payment, and Renewal
+The App is currently provided free of charge. The source code is made available under the GNU Affero General Public License v3.0 (AGPL-3.0) as stated in the LICENSE file. We do not offer paid plans, subscriptions, in-app purchases, virtual goods, or automatic renewals, and we do not collect payment information. Any third-party fees, such as mobile data charges, device costs, or fees charged by other services, are your responsibility.
+If we introduce paid features or services in the future, we will publish the applicable prices, features, rules, and refund policy before any purchase, and any purchase will be voluntary. The sections of this document that would apply to paid fees, billing, automatic renewal, taxes, refunds, or withdrawal rights do not apply while the App is provided free of charge.
+
+6. Feedback
+We welcome comments, ideas, and feedback about the App. When you share comments, ideas, or feedback with us, you agree that we are free to use them without restriction or compensation to you. Please do not include confidential information or personal information of others in your feedback.
+
+7. General Representation and Warranty
+You represent and warrant that your use of the App:
+- Will be in strict accordance with these Terms;
+- Will comply with all applicable laws and regulations, including laws regarding online conduct, acceptable content, licensing, privacy, data protection, export control, consumer protection, unfair competition, and false advertising;
+- Will not be for any unlawful purpose, to publish illegal content, or in furtherance of illegal activities;
+- Will not infringe or misappropriate the intellectual property rights of iwmei Team, the App's contributors, or any third party;
+- Will not overburden, interfere with, or impose an unreasonable load on our systems or infrastructure (the App is local and has no servers, but this obligation still applies to any systems or networks you interact with);
+- Will not disclose the personal information of others without authorization;
+- Will not be used to send spam or bulk unsolicited messages;
+- Will not interfere with, disrupt, or attack any service or network;
+- Will not be used to create, distribute, or enable malware, spyware, adware, or other malicious programs or code;
+- Will not involve renting, leasing, loaning, selling, or reselling the App or related data without our consent, except as permitted by the AGPL-3.0 for the source code.
+
+8. Specific Service Terms
+a. App Features and Local Processing
+The App monitors battery level and charging state on your device, displays a full-screen low-battery overlay when the configured threshold is reached, runs a countdown, keeps the overlay visible after the countdown ends until charging is detected, supports a configurable sleep monitoring window, and offers a test alert and local diagnostics. The App stores its settings in a local shared preferences file on your device and stores diagnostic logs in the App's local cache. It does not operate a server, create an account, host user content, or provide user-to-user interaction.
+b. Open Source License
+The App's source code is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). Nothing in these Terms limits or restricts any rights you have under the AGPL-3.0, including your right to use, copy, modify, and distribute the source code in accordance with that license. If you modify the App and make it available to users over a network, you must comply with the AGPL-3.0's requirement to offer those users the Corresponding Source. Third-party components and adapted reference implementations are described in THIRD_PARTY_NOTICES.md.
+c. Pre-release and Beta Builds
+From time to time we may offer builds or features identified as beta, preview, or early access. Such builds are provided for testing and feedback, may contain errors, and may be changed or discontinued at any time without notice. We do not guarantee any particular result, availability, or support period for pre-release builds.
+d. No Accounts, User Content, or Hosted Services
+The App does not provide accounts, websites, blogs, stores, ecommerce services, payment processing, advertising, artificial intelligence features, or user-generated content hosting. Provisions in this document that address those services do not apply to the App.
+e. Device Capabilities and TrollStore Environment
+Certain features rely on system-level window hosting, a background monitoring process, touch event monitoring, and private system interfaces available in a TrollStore environment. These capabilities may change or stop working after system updates. You are responsible for the device, system version, and environment in which you use the App.
+
+9. Copyright Policy
+We respect the intellectual property rights of others. If you believe that any content in the App or its repository infringes your copyright, please contact us at realyourpapa@gmail.com with a description of the work, the location of the allegedly infringing material, and your contact information. We will review the notice and take appropriate action.
+
+10. Intellectual Property
+These Terms do not transfer any of our or any third party's intellectual property to you, and all right, title, and interest in such property remains with its respective owner. The App's name, icons, user interface, text, documentation, and other materials are owned by iwmei Team or its licensors and are protected by copyright, trademark, and other laws. The AGPL-3.0 governs the source code as stated in the LICENSE file. No trademark or branding license is granted except as required by applicable law.
+
+11. Third-Party Services
+The App may link to or depend on third-party services, products, or software, such as GitHub, TrollStore, or your email provider ("Third-Party Services"). Third-Party Services are not vetted, endorsed, or controlled by us. Any use of a Third-Party Service is at your own risk, and we are not responsible or liable to you or anyone else for Third-Party Services. Third-Party Services may have their own terms and privacy policies, which you should review before use. If you have questions or concerns about a Third-Party Service, contact that provider directly.
+
+12. Changes
+We may modify these Terms from time to time, for example to reflect changes to the App or its features, or for legal, regulatory, or security reasons. If we do, we will post the amended Terms in the App under About > Terms of Service and update the "Last Updated" date. If the changes are material, we may also provide additional notice in the App or in the project repository. Any changes apply on a going-forward basis, and the amended Terms will be effective when posted unless we state otherwise. By continuing to use the App after we have notified you of changes, you agree to be bound by the new Terms. You may stop using the App at any time if you do not agree to the changes.
+
+13. Termination
+We may suspend or terminate your access to the App or to future updates at any time, with or without cause or notice, including if we believe you have violated these Terms or applicable law. You may stop using the App at any time by uninstalling it. Because the App is provided free of charge, we have no obligation to provide a refund. The provisions concerning intellectual property, disclaimers, limitation of liability, indemnification, and governing law survive termination.
+
+14. Disclaimers
+The App is provided "as is." To the maximum extent allowed by applicable law, iwmei Team and its contributors and licensors disclaim all warranties of any kind, express or implied, including, without limitation, the warranties of merchantability, fitness for a particular purpose, and non-infringement. We make no warranty that the App will be error-free, that it will trigger or display alerts at any particular time, or that access to or operation of the App will be continuous or uninterrupted. You understand that you use the App at your own discretion and risk. Some jurisdictions do not allow the exclusion of certain warranties, so some of the above exclusions may not apply to you.
+
+15. Jurisdiction and Applicable Law
+Except to the extent any applicable law provides otherwise, these Terms and any access to or use of the App will be governed by the laws of the People's Republic of China, excluding its conflict of law provisions. The proper venue for any disputes arising out of or relating to these Terms or the App will be the competent people's court at the location of the operator. Nothing in these Terms affects your rights as a consumer to rely on mandatory provisions of the law of your country of residence.
+
+16. Limitation of Liability
+To the maximum extent permitted by applicable law, iwmei Team and its contributors, partners, and licensors will not be liable for any special, incidental, or consequential damages, the cost of procurement for substitute products or services, interruption of use or loss or corruption of data, or any amounts exceeding the greater of CNY 100 or the fees paid by you to us under these Terms during the twelve (12) months before the event giving rise to the claim. We will have no liability for any failure or delay due to matters beyond our reasonable control. Nothing in these Terms limits liability for death or personal injury caused by our negligence, for willful misconduct or gross negligence, or for any liability that cannot be limited or excluded under applicable law.
+
+17. Indemnification
+To the extent permitted by applicable law, you agree to indemnify and hold harmless iwmei Team and its contributors, partners, and licensors from and against any losses, liabilities, demands, damages, costs, claims, and expenses, including reasonable attorneys' fees, arising out of or related to your use of the App, your violation of these Terms or applicable law, your modification or distribution of the App, or your infringement of any third-party right. This obligation does not apply to the extent the loss or claim is caused by our willful misconduct or gross negligence.
+
+18. Export Controls and Sanctions
+You agree to comply with all applicable export control and economic sanctions laws and regulations. You represent and warrant that you are not located or residing in any country or territory subject to comprehensive sanctions that would prohibit your use of the App, and that you are not listed on any applicable list of prohibited or restricted parties. We reserve the right to restrict or terminate access to the App or updates if we determine that such access may violate applicable export controls or sanctions.
+
+19. Data Processing and Privacy
+The App is designed to operate locally and does not collect or process personal information on our servers on your behalf. Our Privacy Policy describes the limited local processing performed by the App. Because we do not process personal data on our servers as a processor for you, a separate data processing agreement is not required for the App; if you have questions, contact us at realyourpapa@gmail.com.
+
+20. Translation
+These Terms were originally written in English (US). We may provide translations of these Terms into other languages. In the event of a conflict between a translated version and the English version, the English version will control. The Mainland China version of the App is governed by a separate Chinese-language document prepared for that region.
+
+21. Miscellaneous
+These Terms, together with the Privacy Policy and any other terms we provide that apply to the App, constitute the entire agreement between you and us concerning the App. If any part of these Terms is held to be unlawful, void, or unenforceable, that part will be severable and will not affect the validity and enforceability of the remaining provisions. A waiver by either party of any term or condition, or of any breach, in any one instance will not waive that term or condition or any subsequent breach. We may assign our rights under these Terms without condition. You may only assign your rights under these Terms with our prior written consent. Headings are for convenience only and do not affect interpretation.
+
+Contact
+iwmei Team
+Email: realyourpapa@gmail.com
+
+Attribution
+These Terms are adapted from Automattic's Terms of Service (https://github.com/Automattic/legalmattic/blob/79db26dbedd0d7fc61f55b0f730f9f06898fbc65/Terms-of-Service.md), licensed under Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) (https://creativecommons.org/licenses/by-sa/4.0/). This adapted version is likewise made available under CC BY-SA 4.0.

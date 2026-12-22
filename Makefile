@@ -51,10 +51,12 @@ $(SWIFT_OBJECT): Sources/LBViews.swift Sources/LBHead.h Sources/LBState.h | $(BU
 $(BUILD)/LBApp.o: $(SWIFT_OBJECT)
 $(patsubst Sources/%.m,$(BUILD)/%.o,$(M_SOURCES)): Sources/LBHead.h Sources/LBState.h
 
-$(APP_DIR)/$(APP): $(OBJECTS) Makefile Resources/Info.plist Resources/entitlements.plist Resources/iwmei-avatar.jpg $(ASSET_FILES) $(LEGAL_FILES)
+$(APP_DIR)/$(APP): $(OBJECTS) Makefile Resources/Info.plist Resources/entitlements.plist Resources/iwmei-avatar.jpg $(ASSET_FILES) $(LEGAL_FILES) LICENSE THIRD_PARTY_NOTICES.md
 	mkdir -p $(APP_DIR)
 	$(SWIFT) $(OBJECTS) $(LDFLAGS) -o $@
 	cp Resources/Info.plist $(APP_DIR)/Info.plist
+	cp LICENSE $(APP_DIR)/
+	cp THIRD_PARTY_NOTICES.md $(APP_DIR)/
 	cp Resources/iwmei-avatar.jpg $(APP_DIR)/
 	cp Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-60@2x.png $(APP_DIR)/AppIcon60x60@2x.png
 	cp Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-60@3x.png $(APP_DIR)/AppIcon60x60@3x.png

@@ -1,0 +1,128 @@
+LowBat Countdown Privacy Policy
+Last Updated: December 22, 2026
+
+Your privacy is critically important to us. At iwmei Team, we have a few fundamental principles:
+- We are thoughtful about the personal information we ask you to provide and the information we process through the operation of our app.
+- We store personal information only for as long as we have a reason to keep it.
+- We aim to make it as simple as possible for you to control what information is stored on your device.
+- We aim for full transparency on how we handle information.
+- We design the App to collect as little information as possible.
+
+Below is our Privacy Policy, which incorporates and clarifies these principles.
+
+Who We Are and What This Policy Covers
+iwmei Team ("iwmei Team", "we", "us", or "our") provides LowBat Countdown (the "App"), a local, offline low-battery reminder utility for iOS and iPadOS devices distributed through TrollStore.
+This Privacy Policy applies to information that we process when you use the App, including its settings, status display, full-screen low-battery overlay, sleep monitoring, test alert, and About/Diagnostics features. It does not apply to third-party services you may access through links in the App, such as GitHub, TrollStore, or your email provider, which are governed by their own privacy policies.
+The App is designed to operate locally on your device. We do not operate a server for the App, we do not require an account, and we do not collect, upload, sell, or share your personal information.
+
+Information We Collect
+We only process information when we have a reason to do so - for example, to provide the App's features, to let you view and export diagnostics, or to respond to a message you send us. We process information from the following sources.
+
+Information You Provide to Us
+The App does not require you to create an account, sign in, or submit any form. It does not collect your name, email address, password, phone number, address, contacts, location, photos, or payment information.
+If you choose to contact us by email, you provide your email address and the content of your message. We use that information only to respond to your inquiry and do not use it for marketing. If you post feedback or comments in the project repository, the content you submit is handled by that third-party platform under its own terms and privacy policy.
+
+Information Processed and Stored Locally on Your Device
+The App processes and stores the following information locally on your device to provide its features:
+- Settings: your low-battery threshold (1%-20%), countdown duration (10-300 seconds), sleep monitoring start and end times, monitoring service switch, vibration switch, and sound switch. These settings are stored in a local shared preferences file (/var/mobile/Library/Preferences/com.iwmeiagent.lowbatcntdwn.plist on device) so that the settings interface and the background monitoring process can share them. They are not uploaded to any server.
+- Battery and charging state: the App reads battery level and charging state from the system's UIDevice API to display the current status, decide whether to show the low-battery alert, and hide the alert when charging is detected.
+- System time: the App reads the local system time to determine whether the current time falls within the sleep monitoring window you configured.
+- Diagnostic fields: the App displays the application name, app version, build number, platform, system version, CPU architecture, and app language in the About > Diagnostics & Logs screen. These fields are included in a diagnostic export only when you manually choose to export.
+- Diagnostic logs: to help troubleshoot launch, configuration-save, and monitoring-start failures, the App stores predefined local log events in its cache directory. Logs contain only the event type (app launch, configuration save failure, or monitoring start failure) and the time of the event. Logs are limited to 4,096 records, 10 MiB in total size, and 7 days of retention. They do not record accounts, passwords, email addresses, tokens, cookies, user file contents, full local paths, or request bodies. Logs are not uploaded automatically. You can view logs and manually export them as a text file from About > Diagnostics & Logs.
+
+Information We Collect Automatically
+The App does not include third-party analytics, advertising, crash reporting, push notification, or tracking SDKs. It does not automatically collect device identifiers (such as IDFA), MAC addresses, IMEI, browser information, IP addresses, internet service provider information, location, time zone, or network status, and it does not perform behavioral tracking. Any information listed above is processed only on your device.
+
+Information We Collect from Other Sources
+We do not receive personal information about you from third-party login providers, social media services, payment processors, or data brokers. We do not purchase or receive marketing lists.
+
+How and Why We Use Information
+Purposes for Using Information
+We use the information described above only for the following purposes:
+- To provide the App's features: to save and apply your settings, display battery and charging status, trigger the low-battery countdown and full-screen alert, enforce the sleep monitoring window, provide the test alert, and enable the long-press snooze feature.
+- To ensure quality and fix problems: to store local diagnostic logs and diagnostic fields so that you can view or export them when troubleshooting an issue.
+- To communicate with you: to respond when you contact us by email.
+- To protect the App and users: to maintain the security and integrity of the App and to comply with legal obligations.
+We do not use your information for advertising, profiling, marketing, sale, or automated decision-making.
+
+Legal Bases for Processing Information
+For users in the European Economic Area, Switzerland, or the United Kingdom, our processing of information is based on the following legal grounds: (1) processing is necessary to provide the App's features to you under these Terms; (2) processing is necessary to comply with a legal obligation; (3) processing is necessary to protect your vital interests or those of another person; (4) we have a legitimate interest in maintaining the security and functionality of the App; or (5) you have given us your consent, for example when you contact us by email. Because the App processes settings, battery state, and diagnostic data only locally on your device and does not transmit them to us, we do not receive that local data.
+
+Sharing Information
+How We Share Information
+We do not sell, rent, trade, or share your personal information with third parties, except in the limited circumstances described below:
+- Service providers and contractors: We do not use third-party service providers to process personal information collected by the App. If we engage a contractor to help us respond to your email or maintain the project, we require the contractor to protect your information and use it only for that purpose.
+- Legal and regulatory requirements: We may disclose information if required to do so by law, regulation, subpoena, court order, or other governmental request. Because the App does not transmit information to us, we generally do not hold information that could be disclosed.
+- To protect rights, property, and others: We may disclose information when we believe in good faith that disclosure is reasonably necessary to protect the rights, property, or safety of iwmei Team, our users, or the public.
+- Business transfers: If the project or its assets are transferred, merged, or acquired, information we hold (such as emails you sent us) may be transferred to the successor, subject to this Privacy Policy. The App's local data remains on your device and is not transferred by us.
+- With your consent: We may share information with your consent or at your direction.
+- Aggregated or de-identified information: We do not share aggregated or de-identified information about you because we do not collect such information.
+- Public information: The App has no public profile, comments, community, or content-sharing features. We do not publish your information.
+
+How Long We Keep Information
+We keep information only for as long as needed for the purposes described in this Privacy Policy, unless a longer period is required or permitted by law:
+- Settings stored on your device remain until you change them, reset them, or remove the App. A shared preferences file may remain on the device after uninstall depending on system behavior; it contains only the settings listed above and no personal identifiers.
+- Diagnostic logs on your device are retained for at most 7 days and are also limited to 4,096 records and 10 MiB. Older records are filtered out when logs are read or written. Logs in the App container are deleted when you uninstall the App.
+- If you email us, we retain the email and our response only for as long as needed to handle your inquiry, unless we are required by law to keep it longer.
+
+Security
+The App is designed to keep data local and to minimize the information it processes. We take reasonable measures to protect the App and its information, including limiting diagnostic log fields, limiting log retention and size, and avoiding network transmission of your information. However, no method of storage or transmission is 100% secure. Because the App runs in a TrollStore environment, your device may have non-standard system permissions; please keep your device and lock screen secure, and avoid installing modified builds or plug-ins from untrusted sources. If you contact us by email, please do not include unnecessary sensitive information.
+
+Choices
+You have several choices regarding the information processed by the App:
+- Limit or change settings: You can change the trigger threshold, countdown duration, sleep monitoring window, monitoring switch, vibration, and sound settings at any time in the App.
+- Disable monitoring: You can turn off the monitoring service in the App.
+- View or export diagnostics: You can view diagnostic fields and logs in About > Diagnostics & Logs and choose whether to export them. Export is initiated only by you.
+- Delete local data: You can uninstall the App to remove data in the App container, including diagnostic logs. You can also change or reset settings before uninstalling.
+- Contact us: You can email us to ask questions about this Privacy Policy or exercise your rights.
+The App does not send marketing communications. If you contact us, we will only use your email address to respond to your inquiry.
+
+Your Rights
+Depending on where you live, you may have certain rights regarding your personal information. Because the App does not collect or transmit personal information to us, most of your information remains under your control on your device. You can exercise the rights below by using the App's settings, uninstalling the App, or contacting us at realyourpapa@gmail.com.
+
+European General Data Protection Regulation (GDPR)
+If you are located in a country that falls under the scope of the GDPR, data protection laws give you certain rights with respect to your personal data, subject to exemptions provided by law, including the right to:
+- Request access to your personal data;
+- Request correction or deletion of your personal data;
+- Object to our use and processing of your personal data;
+- Request that we restrict our use and processing of your personal data; and
+- Request portability of your personal data.
+You also have the right to lodge a complaint with a supervisory authority in your country. Because we do not maintain a server-side account or database for the App, we may not hold personal data about you; if you contact us, we will explain what, if anything, we hold and how we can assist.
+
+US Privacy Laws
+Laws in some US states require businesses to provide residents with additional information about the categories of personal information they collect and share, where they get that information, and how and why they use it. We do not collect personal information through the App, do not sell or share personal information, and do not use personal information for targeted advertising. In the last 12 months, we have not collected or shared categories of personal information through the App. If you are a California resident, this section serves as our Notice at Collection; we do not collect personal information as defined by the California Consumer Privacy Act through the App.
+In some US states, you may have additional rights, including the right to request a copy of the specific pieces of personal information we collect, request deletion or correction, opt out of the sale or sharing of personal information, receive a copy of your information in a portable format, and not receive discriminatory treatment for exercising your rights. Since we do not collect personal information through the App, we do not sell or share personal information, and we will not discriminate against you for exercising your rights.
+
+Contacting Us About These Rights
+You can usually access, correct, or delete your information using the App's settings or by uninstalling the App. If you are unable to do so or would like to contact us about another right, email us at realyourpapa@gmail.com. When you contact us about a right, we may need to verify your identity before acting on your request. You may designate an authorized agent to make a request on your behalf by providing written authorization; we may still require you to verify your identity.
+
+Appeals Process for Rights Requests Denials
+If we deny a request to exercise a right, we will explain the reason in writing. You may appeal our decision by replying in writing to our denial email and stating that you would like to appeal. We will review the appeal and respond in writing. If your appeal is denied and your state law provides for it, you may contact your state attorney general. This appeals process does not apply to job applicants because we do not collect job applicant information through the App.
+
+Controllers and Responsible Companies
+iwmei Team is the controller responsible for the limited processing described in this Privacy Policy. We do not have subsidiaries or affiliated companies that act as separate controllers for the App. If you have questions about which entity is responsible for your information, contact us at realyourpapa@gmail.com.
+
+How to Reach Us
+If you have a question about this Privacy Policy, or you would like to contact us about any of the rights mentioned above, please email us at realyourpapa@gmail.com. This is the fastest way to reach us.
+
+Other Things You Should Know
+Transferring Information
+Because the App operates locally on your device, we do not transfer your App data across borders. If you email us, your email may be processed by your email provider and our email provider in their respective locations; those providers are responsible for their own handling of the message under their privacy policies.
+
+Ads and Analytics Services Provided by Others
+The App does not display ads and does not integrate third-party advertising or analytics services. We do not allow third parties to collect information through the App for advertising or analytics.
+
+Third-Party Software and Services
+If you choose to open a link in the App, such as the author's GitHub page, the project repository, or an email link, you will leave the App and interact with a third-party service. Those services have their own rules about information collection, use, and sharing, which you should review before using them. We do not control those third parties, and this Privacy Policy does not cover their practices. The App itself does not send your information to those services when you open a link.
+
+Visitors to Our Users' Websites
+The App does not host websites, user content, or user pages, and we do not process information about visitors to any user websites in connection with the App.
+
+Privacy Policy Changes
+We may change this Privacy Policy from time to time. Most changes are likely to be minor. We will post the updated Privacy Policy in the App under About > Privacy Policy and update the "Last Updated" date. If we make material changes, we may provide additional notice in the App or in the project repository. Your continued use of the App after a change to this Privacy Policy will be subject to the updated policy. If you do not agree to the updated policy, please stop using and uninstall the App.
+
+Translation
+This Privacy Policy was originally written in English (US). We may translate it into other languages. In the event of a conflict between a translated version and the English version, the English version will control. The Mainland China version of the App is governed by a separate Chinese-language privacy policy prepared for that region.
+
+Attribution
+This Privacy Policy is adapted from Automattic's Privacy Policy (https://github.com/Automattic/legalmattic/blob/79db26dbedd0d7fc61f55b0f730f9f06898fbc65/Privacy-Policy.md), licensed under Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) (https://creativecommons.org/licenses/by-sa/4.0/). This adapted version is likewise made available under CC BY-SA 4.0.

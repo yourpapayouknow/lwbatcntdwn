@@ -64,6 +64,7 @@ Sources/                 SwiftUI 界面、Objective-C HUD 与进程启动逻辑
 Sources/LBState.*        可测试的低电量状态机
 Tests/test_state.c       状态机单元测试
 Resources/               Info.plist、权限、头像与 App 图标
+Resources/Legal/        用户协议与隐私政策
 docs/                    设计、真机验收与项目过程文档
 scripts/                 图标生成与局域网安装页脚本
 assets/                  README 徽章图片
@@ -73,3 +74,7 @@ Makefile                 测试、打包和产物检查
 ## 真机验收
 
 详细步骤见 [DEVICE_TEST.md](docs/DEVICE_TEST.md)，包括测试弹窗、真实低电量触发、重复通知处理和充电解除行为。
+
+## 许可证
+
+本项目源代码基于 GNU Affero General Public License v3.0（AGPL-3.0）开源，详见 [LICENSE](LICENSE)。
