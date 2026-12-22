@@ -122,7 +122,7 @@ Privacy Policy Changes
 We may change this Privacy Policy from time to time. Most changes are likely to be minor. We will post the updated Privacy Policy in the App under About > Privacy Policy and update the "Last Updated" date. If we make material changes, we may provide additional notice in the App or in the project repository. Your continued use of the App after a change to this Privacy Policy will be subject to the updated policy. If you do not agree to the updated policy, please stop using and uninstall the App.
 
 Translation
-This Privacy Policy was originally written in English (US). We may translate it into other languages. In the event of a conflict between a translated version and the English version, the English version will control. The Mainland China version of the App is governed by a separate Chinese-language privacy policy prepared for that region.
+This Privacy Policy was originally written in English (US). We may translate it into other languages. In the event of a conflict between a translated version and the English version, the English version will control.
 
 Attribution
 This Privacy Policy is adapted from Automattic's Privacy Policy (https://github.com/Automattic/legalmattic/blob/79db26dbedd0d7fc61f55b0f730f9f06898fbc65/Privacy-Policy.md), licensed under Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) (https://creativecommons.org/licenses/by-sa/4.0/). This adapted version is likewise made available under CC BY-SA 4.0.

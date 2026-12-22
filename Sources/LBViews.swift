@@ -458,7 +458,6 @@ private struct LBAbout: View {
     private let info = Bundle.main.infoDictionary ?? [:]
     private let author = URL(string: "https://github.com/yourpapayouknow")!
     private let repo = URL(string: "https://github.com/yourpapayouknow/lwbatcntdwn")!
-    private let email = URL(string: "mailto:realyourpapa@gmail.com")!
 
     // 显示应用、作者和项目资料。
     var body: some View {
@@ -496,9 +495,6 @@ private struct LBAbout: View {
                             Image(systemName: "chevron.left.forwardslash.chevron.right")
                         }
                     }
-                    lnkrow("联系作者", nil, email) {
-                        Image(systemName: "envelope")
-                    }
                 }.lbrows()
                 Section {
                     NavigationLink {
@@ -510,6 +506,11 @@ private struct LBAbout: View {
                         LBLegal(.privacy)
                     } label: {
                         navlbl("隐私政策", "hand.raised")
+                    }
+                    NavigationLink {
+                        LBFeedback()
+                    } label: {
+                        navlbl("问题反馈", "exclamationmark.bubble")
                     }
                 }.lbrows()
                 Section {
@@ -532,17 +533,6 @@ private struct LBAbout: View {
         .navigationViewStyle(.stack)
     }
 
-    // 对齐关于页的内部入口。
-    private func navlbl(_ title: String, _ icon: String) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: icon)
-                .frame(width: 44)
-                .foregroundColor(LBColor.accent)
-                .accessibilityHidden(true)
-            Text(title).foregroundColor(LBColor.text)
-        }
-    }
-
     // 读取与应用一致的图标。
     private var icon: UIImage? {
         guard let path = Bundle.main.path(forResource: "icon", ofType: "png") else { return nil }
@@ -555,32 +545,74 @@ private struct LBAbout: View {
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: 12))
     }
+}
 
-    // 对齐项目信息与外链图标。
-    private func lnkrow<Icon: View>(
-        _ title: String, _ detail: String?, _ url: URL, @ViewBuilder icon: () -> Icon
-    ) -> some View {
-        Link(destination: url) {
-            HStack(spacing: 4) {
-                icon()
-                    .frame(width: 44)
-                    .foregroundColor(LBColor.accent)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.body.weight(.semibold)).foregroundColor(LBColor.text)
-                    if let detail {
-                        Text(detail).font(.subheadline).foregroundColor(LBColor.muted)
-                    }
+// 展示问题反馈渠道。
+private struct LBFeedback: View {
+    private let email = URL(string: "mailto:realyourpapa@gmail.com")!
+    private let issues = URL(string: "https://github.com/yourpapayouknow/lwbatcntdwn/issues")!
+
+    // 显示邮箱与仓库问题入口。
+    var body: some View {
+        List {
+            Section {
+                lnkrow("联系邮箱", "realyourpapa@gmail.com", email) {
+                    Image(systemName: "envelope")
                 }
-                Spacer()
-                Image(systemName: "arrow.up.right")
-                    .font(.footnote)
+                lnkrow("GitHub Issues", "提交问题或建议", issues) {
+                    Image(systemName: "exclamationmark.bubble")
+                }
+            } footer: {
+                Text("反馈时请勿发送敏感信息")
                     .foregroundColor(LBColor.muted)
-                    .accessibilityHidden(true)
             }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+            .lbrows()
         }
+        .listStyle(.insetGrouped)
+        .lbpanel()
+        .navigationTitle("问题反馈")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+// 对齐内部入口与操作图标。
+private func navlbl(_ title: String, _ icon: String) -> some View {
+    HStack(spacing: 4) {
+        Image(systemName: icon)
+            .frame(width: 44)
+            .foregroundColor(LBColor.accent)
+            .accessibilityHidden(true)
+        Text(title).foregroundColor(LBColor.text)
+        Spacer(minLength: 0)
+    }
+    .frame(minHeight: 44)
+    .contentShape(Rectangle())
+}
+
+// 对齐项目信息与外链图标。
+private func lnkrow<Icon: View>(
+    _ title: String, _ detail: String?, _ url: URL, @ViewBuilder icon: () -> Icon
+) -> some View {
+    Link(destination: url) {
+        HStack(spacing: 4) {
+            icon()
+                .frame(width: 44)
+                .foregroundColor(LBColor.accent)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.body.weight(.semibold)).foregroundColor(LBColor.text)
+                if let detail {
+                    Text(detail).font(.subheadline).foregroundColor(LBColor.muted)
+                }
+            }
+            Spacer()
+            Image(systemName: "arrow.up.right")
+                .font(.footnote)
+                .foregroundColor(LBColor.muted)
+                .accessibilityHidden(true)
+        }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
     }
 }
 
@@ -607,9 +639,6 @@ private struct LBLegal: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 4) {
-                Text(isMainland ? "中国大陆版" : "海外版")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(LBColor.muted)
                 if let document = lddoc("\(kind.rawValue)-\(isMainland ? "CN" : "INTL")") {
                     doctext(document)
                 } else {
@@ -671,6 +700,38 @@ private struct LBDiag: View {
         case launch = "INFO App START 应用启动"
         case saveFailed = "ERROR Config SAVE 配置保存失败"
         case spawnFailed = "WARN Monitor START 监控启动失败"
+
+        // 提取日志级别。
+        var level: String {
+            String(rawValue.split(separator: " ").first ?? "INFO")
+        }
+
+        // 返回事件码。
+        var code: String {
+            switch self {
+            case .launch: return "App START"
+            case .saveFailed: return "Config SAVE"
+            case .spawnFailed: return "Monitor START"
+            }
+        }
+
+        // 返回事件摘要。
+        var title: String {
+            switch self {
+            case .launch: return "应用启动"
+            case .saveFailed: return "配置保存失败"
+            case .spawnFailed: return "监控启动失败"
+            }
+        }
+
+        // 返回级别对应的强调色。
+        var tint: Color {
+            switch level {
+            case "ERROR": return Color(uiColor: .systemRed)
+            case "WARN": return LBColor.accent
+            default: return LBColor.muted
+            }
+        }
     }
 
     let info: [String: Any]
@@ -678,27 +739,32 @@ private struct LBDiag: View {
     @State private var showExport = false
     @State private var notice: Notice?
 
-    // 列出诊断字段和日志操作。
+    // 分组展示诊断字段和日志操作。
     var body: some View {
         List {
-            Section {
-                ForEach(fields, id: \.0) { label, value in lblrow(label, value) }
+            Section("应用信息") {
+                ForEach(appFields, id: \.0) { label, value in lblrow(label, value) }
+            }.lbrows()
+            Section("运行环境") {
+                ForEach(envFields, id: \.0) { label, value in lblrow(label, value) }
+            }.lbrows()
+            Section("诊断日志") {
+                lblrow("日志数量", "\(records.count) 条")
+                lblrow("最近记录", latestText)
+                lblrow("占用空间", sizeText)
+                lblrow("保留期限", "7 天")
             }.lbrows()
             Section {
-                NavigationLink("查看日志") {
-                    List {
-                        Section {
-                            if records.isEmpty { Text("暂无日志").foregroundColor(LBColor.muted) }
-                            ForEach(records.indices.reversed(), id: \.self) { index in
-                                Text(records[index].line).font(.footnote).foregroundColor(LBColor.text)
-                            }
-                        }.lbrows()
-                    }
-                    .listStyle(.insetGrouped)
-                    .lbpanel()
-                    .navigationTitle("查看日志")
+                NavigationLink {
+                    LBLogList(records: records)
+                } label: {
+                    navlbl("查看日志", "doc.text.magnifyingglass")
                 }
-                Button("导出日志") { notice = .export }
+                Button {
+                    notice = .export
+                } label: {
+                    navlbl("导出日志", "square.and.arrow.up")
+                }
             }.lbrows()
         }
         .listStyle(.insetGrouped)
@@ -720,6 +786,16 @@ private struct LBDiag: View {
         }
     }
 
+    // 收集应用信息字段。
+    private var appFields: [(String, String)] {
+        Array(fields.prefix(3))
+    }
+
+    // 收集运行环境字段。
+    private var envFields: [(String, String)] {
+        Array(fields.dropFirst(3))
+    }
+
     // 收集运行环境字段。
     private var fields: [(String, String)] {
 #if targetEnvironment(simulator)
@@ -738,10 +814,28 @@ private struct LBDiag: View {
         ]
     }
 
-    // 显示将导出的内容和日志时间。
+    // 显示最近一条日志时间。
+    private var latestText: String {
+        guard let latest = records.map(\.time).max() else { return "暂无" }
+        return diagtime(latest)
+    }
+
+    // 显示日志文件占用空间。
+    private var sizeText: String {
+        guard let url = Self.logURL,
+              let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+              size > 0 else { return "0 KB" }
+        return ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)
+    }
+
+    // 显示将导出的字段和日志时间范围。
     private var exportRange: String {
-        guard let first = records.first, let last = records.last else { return "仅含以上诊断字段" }
-        return "含以上诊断字段与日志\n\(first.time.formatted())–\(last.time.formatted())"
+        let names = fields.map { $0.0 }.joined(separator: "、")
+        let times = records.map(\.time)
+        guard let first = times.min(), let last = times.max() else {
+            return "诊断字段：\(names)\n日志：暂无"
+        }
+        return "诊断字段：\(names)\n日志时间：\(diagtime(first)) 至 \(diagtime(last))"
     }
 
     // 编码用户选定的导出文件。
@@ -773,6 +867,85 @@ private struct LBDiag: View {
         else { return }
         try? data.write(to: url, options: .atomic)
     }
+}
+
+// 按最新在前展示本机日志。
+@MainActor
+private struct LBLogList: View {
+    let records: [LBDiag.Record]
+
+    // 显示日志列表或空状态。
+    var body: some View {
+        List {
+            Section {
+                if records.isEmpty {
+                    VStack(spacing: 4) {
+                        Image(systemName: "checkmark.circle")
+                            .font(.title2)
+                            .foregroundColor(LBColor.accent)
+                            .accessibilityHidden(true)
+                        Text("暂无日志")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundColor(LBColor.text)
+                        Text("运行后将在此显示")
+                            .font(.footnote)
+                            .foregroundColor(LBColor.muted)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 120)
+                    .accessibilityElement(children: .combine)
+                } else {
+                    ForEach(records.indices.reversed(), id: \.self) { index in
+                        LBLogRow(record: records[index])
+                    }
+                }
+            } footer: {
+                Text("仅存本机，7 天后清理")
+                    .foregroundColor(LBColor.muted)
+            }.lbrows()
+        }
+        .listStyle(.insetGrouped)
+        .lbpanel()
+        .navigationTitle("查看日志")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+// 展示单条日志的级别、事件和时间。
+@MainActor
+private struct LBLogRow: View {
+    let record: LBDiag.Record
+
+    // 组合级别胶囊与事件信息。
+    var body: some View {
+        HStack(alignment: .top, spacing: 4) {
+            Text(record.event.level)
+                .font(.caption2.weight(.bold))
+                .foregroundColor(record.event.tint)
+                .padding(.horizontal, 4)
+                .padding(.vertical, 4)
+                .background(record.event.tint.opacity(0.14), in: Capsule())
+            VStack(alignment: .leading, spacing: 4) {
+                Text(record.event.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(LBColor.text)
+                Text("\(record.event.code) · \(diagtime(record.time))")
+                    .font(.caption)
+                    .foregroundColor(LBColor.muted)
+                    .monospacedDigit()
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// 格式化界面日志时间。
+private func diagtime(_ date: Date) -> String {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+    return formatter.string(from: date)
 }
 
 // 提供系统文件导出器使用的 UTF-8 文档。
