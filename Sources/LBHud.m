@@ -34,24 +34,81 @@ static BOOL lb_canshake(void) {
     }
     return YES;
 }
-
-// 触发系统默认预设短促强劲触觉反馈（基于 Apple UIImpactFeedbackGenerator rigid 预设）。
-static void lb_dovibrate(UIImpactFeedbackGenerator *generator) {
-    if (!lb_canshake() || !generator) return;
-    dispatch_async(dispatch_get_main_queue(), ^{
-        [generator prepare];
-        if (@available(iOS 13.0, *)) {
-            [generator impactOccurredWithIntensity:1.0];
-        } else {
-            [generator impactOccurred];
+// 读取系统“急促”震动预设并转换为触觉事件。
+static NSArray<CHHapticEvent *> *lb_rapidevents(void) {
+    static NSArray<CHHapticEvent *> *cached = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        NSMutableArray<CHHapticEvent *> *events = [NSMutableArray array];
+        NSDictionary *preset = [NSDictionary dictionaryWithContentsOfFile:
+            @"/System/Library/PrivateFrameworks/ToneLibrary.framework/Vibrations/UserSelectable/Modern/Rapid.plist"];
+        NSArray *atoms = [preset[@"Atoms"] isKindOfClass:NSArray.class] ? preset[@"Atoms"] : nil;
+        for (NSDictionary *atom in atoms) {
+            if (![atom isKindOfClass:NSDictionary.class]) continue;
+            if ([atom[@"Type"] isEqual:@"Silence"]) continue;
+            NSTimeInterval start = [atom[@"StartTime"] doubleValue];
+            NSTimeInterval duration = [atom[@"Duration"] doubleValue];
+            if (duration <= 0) continue;
+            float amplitude = [atom[@"Amplitude"] floatValue];
+            CHHapticEventParameter *intensity = [[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticIntensity
+                                                                                               value:fminf(fmaxf(amplitude, 0.0f), 1.0f)];
+            CHHapticEventParameter *sharpness = [[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticSharpness
+                                                                                               value:0.5f];
+            [events addObject:[[CHHapticEvent alloc] initWithEventType:CHHapticEventTypeHapticContinuous
+                                                            parameters:@[intensity, sharpness]
+                                                          relativeTime:start
+                                                              duration:duration]];
         }
+        if (events.count == 0) {
+            for (int index = 0; index < 16; index++) {
+                CHHapticEventParameter *intensity = [[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticIntensity
+                                                                                                   value:1.0f];
+                CHHapticEventParameter *sharpness = [[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticSharpness
+                                                                                                   value:0.5f];
+                [events addObject:[[CHHapticEvent alloc] initWithEventType:CHHapticEventTypeHapticContinuous
+                                                                parameters:@[intensity, sharpness]
+                                                              relativeTime:index * 0.2
+                                                                  duration:0.15]];
+            }
+        }
+        cached = [events copy];
     });
+    return cached;
+}
+
+// 播放系统“急促”震动预设。
+static void lb_playrapid(void) {
+    if (!lb_canshake()) return;
+    static CHHapticEngine *engine = nil;
+    if (!engine) {
+        NSError *error = nil;
+        engine = [[CHHapticEngine alloc] initAndReturnError:&error];
+        if (!engine) return;
+        engine.playsHapticsOnly = YES;
+        engine.autoShutdownEnabled = NO;
+        engine.stoppedHandler = ^(CHHapticEngineStoppedReason reason) {
+            (void)reason;
+            dispatch_async(dispatch_get_main_queue(), ^{ engine = nil; });
+        };
+        if (![engine startAndReturnError:&error]) {
+            engine = nil;
+            return;
+        }
+    }
+    NSArray<CHHapticEvent *> *events = lb_rapidevents();
+    if (events.count == 0) return;
+    NSError *error = nil;
+    CHHapticPattern *pattern = [[CHHapticPattern alloc] initWithEvents:events parameters:@[] error:&error];
+    if (!pattern) return;
+    id<CHHapticPatternPlayer> player = [engine createPlayerWithPattern:pattern error:&error];
+    if (!player) return;
+    [player startAtTime:CHHapticTimeImmediate error:&error];
 }
 
 // 播放系统预设提示音与震动联动。
-static void lb_playalert(UIImpactFeedbackGenerator *generator, BOOL shake, BOOL sound) {
+static void lb_playalert(BOOL shake, BOOL sound) {
     if (shake) {
-        lb_dovibrate(generator);
+        lb_playrapid();
     }
     if (sound) {
         AudioServicesPlaySystemSound(1007);
@@ -172,12 +229,17 @@ static UIImage *lb_mklockimg(CGFloat pt) {
 @property(nonatomic, assign) NSTimeInterval nightSnoozeExpire;
 @property(nonatomic, assign) BOOL alerted;
 @property(nonatomic, assign) int holdTicks;
-@property(nonatomic, strong) UIImpactFeedbackGenerator *rigidImpact;
 @property(nonatomic, strong) NSTimer *vibrateTimer;
 @property(nonatomic, strong) NSTimer *snzTimer;
 @property(nonatomic, assign) BOOL tchTrig;
+@property(nonatomic, assign) BOOL volUpHeld;
+@property(nonatomic, assign) BOOL volDownHeld;
+@property(nonatomic, assign) BOOL volFired;
+@property(nonatomic, strong) NSTimer *volHoldTimer;
+@property(nonatomic, assign) NSTimeInterval muteUntil;
 - (void)onTchDn;
 - (void)onTchUp;
+- (void)onVolUp:(BOOL)up down:(BOOL)down;
 @end
 
 static __weak LBHudCtl *s_lbhudctl = nil;
@@ -198,7 +260,35 @@ static void lb_onhidevt(void *target, void *refcon, void *service, void *event) 
     (void)refcon;
     (void)service;
     LBHudCtl *ctl = s_lbhudctl;
-    if (!ctl || !ctl.nightLocked) return;
+    if (!ctl) return;
+
+    static uint32_t (*s_pGetType)(void *) = NULL;
+    static CFIndex (*s_pGetInt)(void *, uint32_t) = NULL;
+    static dispatch_once_t hidToken;
+    dispatch_once(&hidToken, ^{
+        s_pGetType = (uint32_t (*)(void *))dlsym(RTLD_DEFAULT, "IOHIDEventGetType");
+        s_pGetInt = (CFIndex (*)(void *, uint32_t))dlsym(RTLD_DEFAULT, "IOHIDEventGetIntegerValue");
+    });
+    if (!s_pGetType || !s_pGetInt) return;
+
+    uint32_t type = s_pGetType(event);
+    // 解析音量键：键盘类事件消费页的按下与抬起。
+    if (type == 3) {
+        CFIndex page = s_pGetInt(event, (3 << 16) | 0);
+        CFIndex usage = s_pGetInt(event, (3 << 16) | 1);
+        CFIndex down = s_pGetInt(event, (3 << 16) | 2);
+        if (page == 0x0C && (usage == 0xE9 || usage == 0xEA)) {
+            BOOL isUp = usage == 0xE9;
+            BOOL held = down != 0;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                LBHudCtl *live = s_lbhudctl;
+                if (live) [live onVolUp:isUp down:held];
+            });
+        }
+        return;
+    }
+
+    if (!ctl.nightLocked) return;
 
     BOOL isDown = NO;
     BOOL isUp = NO;
@@ -219,27 +309,17 @@ static void lb_onhidevt(void *target, void *refcon, void *service, void *event) 
     }
 
     if (!isDown && !isUp) {
-        static uint32_t (*s_pGetType)(void *) = NULL;
-        static CFIndex (*s_pGetInt)(void *, uint32_t) = NULL;
-        static dispatch_once_t hidToken;
-        dispatch_once(&hidToken, ^{
-            s_pGetType = (uint32_t (*)(void *))dlsym(RTLD_DEFAULT, "IOHIDEventGetType");
-            s_pGetInt = (CFIndex (*)(void *, uint32_t))dlsym(RTLD_DEFAULT, "IOHIDEventGetIntegerValue");
-        });
-        if (s_pGetType && s_pGetInt) {
-            uint32_t type = s_pGetType(event);
-            if (type == 11) {
-                // kIOHIDEventFieldDigitizerEventMask = 720903
-                // kIOHIDDigitizerEventTouch = 1<<1 = 2
-                // Only process events where the Touch bit is set in the eventMask.
-                // Range/hover events also have type==11 but lack this bit — ignore them.
-                CFIndex mask = s_pGetInt(event, 720903);
-                if (mask & (1 << 1)) {
-                    // kIOHIDEventFieldDigitizerTouch = 720905: nonzero = finger down
-                    CFIndex touch = s_pGetInt(event, 720905);
-                    isDown = (touch != 0);
-                    isUp   = (touch == 0);
-                }
+        if (type == 11) {
+            // kIOHIDEventFieldDigitizerEventMask = 720903
+            // kIOHIDDigitizerEventTouch = 1<<1 = 2
+            // Only process events where the Touch bit is set in the eventMask.
+            // Range/hover events also have type==11 but lack this bit — ignore them.
+            CFIndex mask = s_pGetInt(event, 720903);
+            if (mask & (1 << 1)) {
+                // kIOHIDEventFieldDigitizerTouch = 720905: nonzero = finger down
+                CFIndex touch = s_pGetInt(event, 720905);
+                isDown = (touch != 0);
+                isUp   = (touch == 0);
             }
         }
     }
@@ -340,10 +420,6 @@ static void lb_onhidevt(void *target, void *refcon, void *service, void *event) 
     self.sleepEnd = [config[@"sleepEnd"] intValue];
     lb_init(&_state, [config[@"threshold"] intValue], [config[@"duration"] intValue]);
 
-    if (lb_canshake()) {
-        self.rigidImpact = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleRigid];
-        [self.rigidImpact prepare];
-    }
 }
 
 // 响应屏幕按下事件。
@@ -367,6 +443,44 @@ static void lb_onhidevt(void *target, void *refcon, void *service, void *event) 
     }
 }
 
+// 更新音量键状态并维护长按 5 秒计时。
+- (void)onVolUp:(BOOL)up down:(BOOL)down {
+    if (up) self.volUpHeld = down; else self.volDownHeld = down;
+    if (self.volUpHeld && self.volDownHeld) {
+        if (self.volHoldTimer || self.volFired) return;
+        __weak typeof(self) weakSelf = self;
+        NSTimer *timer = [NSTimer timerWithTimeInterval:5.0 repeats:NO block:^(__unused NSTimer *fire) {
+            typeof(weakSelf) strongSelf = weakSelf;
+            if (!strongSelf) return;
+            strongSelf.volHoldTimer = nil;
+            [strongSelf doMute];
+        }];
+        self.volHoldTimer = timer;
+        [NSRunLoop.currentRunLoop addTimer:timer forMode:NSRunLoopCommonModes];
+    } else {
+        if (self.volHoldTimer) {
+            [self.volHoldTimer invalidate];
+            self.volHoldTimer = nil;
+        }
+        self.volFired = NO;
+    }
+}
+
+// 暂闭弹窗与震动 2 分钟。
+- (void)doMute {
+    self.volFired = YES;
+    self.muteUntil = [NSDate date].timeIntervalSinceReferenceDate + 120.0;
+    self.alerted = NO;
+    self.nightLocked = NO;
+    [self stopVibrateTimer];
+    if (self.snzTimer) {
+        [self.snzTimer invalidate];
+        self.snzTimer = nil;
+    }
+    self.tchTrig = NO;
+    [self evalBat:NO];
+}
+
 // 执行夜间暂缓逻辑。
 - (void)doSnz {
     NSDate *date = [NSDate date];
@@ -378,7 +492,7 @@ static void lb_onhidevt(void *target, void *refcon, void *service, void *event) 
     self.tchTrig = YES;
     self.nightSnoozeCount++;
     self.nightSnoozeExpire = date.timeIntervalSinceReferenceDate + (NSTimeInterval)duration;
-    lb_dovibrate(self.rigidImpact);
+    lb_playrapid();
     [self evalBat:NO];
 }
 
@@ -455,18 +569,32 @@ static void lb_onhidevt(void *target, void *refcon, void *service, void *event) 
     BOOL charging = batteryState == UIDeviceBatteryStateCharging || batteryState == UIDeviceBatteryStateFull;
     int percent = device.batteryLevel < 0.0 ? -1 : (int)lroundf(device.batteryLevel * 100.0f);
 
-    if (charging) self.forcedTest = NO;
+    if (charging) {
+        self.forcedTest = NO;
+        self.muteUntil = 0;
+    }
     lb_feed(&_state, self.forcedTest ? 0 : percent, charging);
     if (tick && !charging && _state.mode == LBModeCount) lb_tick(&_state);
 
     NSDate *date = [NSDate date];
     int minute = lb_tmmin(date);
+    BOOL muted = date.timeIntervalSinceReferenceDate < self.muteUntil;
     BOOL isNight = lb_chknght(minute, self.sleepStart, self.sleepEnd);
     BOOL isLowBat = (_state.mode == LBModeCount || _state.mode == LBModeHold);
-    if (isLowBat) {
+    if (muted) {
+        self.alerted = NO;
+        self.nightLocked = NO;
+        [self stopVibrateTimer];
+        if (self.snzTimer) {
+            [self.snzTimer invalidate];
+            self.snzTimer = nil;
+        }
+        self.tchTrig = NO;
+        lb_setlowpower(NO);
+    } else if (isLowBat) {
         self.nightLocked = NO;
         if (!self.alerted) {
-            lb_playalert(self.rigidImpact, self.vibrateEnabled, self.soundEnabled);
+            lb_playalert(self.vibrateEnabled, self.soundEnabled);
             self.alerted = YES;
             self.holdTicks = 0;
             [self startVibrateTimer];
@@ -502,7 +630,8 @@ static void lb_onhidevt(void *target, void *refcon, void *service, void *event) 
 
 // 将状态渲染到不可关闭窗口。
 - (void)drawState:(int)percent {
-    BOOL visible = self.nightLocked || (_state.mode != LBModeHidden);
+    BOOL muted = [NSDate date].timeIntervalSinceReferenceDate < self.muteUntil;
+    BOOL visible = !muted && (self.nightLocked || (_state.mode != LBModeHidden));
     self.hudWindow.hidden = !visible;
     if (!visible) return;
 
@@ -522,14 +651,14 @@ static void lb_onhidevt(void *target, void *refcon, void *service, void *event) 
     }
 }
 
-// 启动高频震动定时器（每秒触发 4 次：0.25s 间隔）。
+// 按“急促”预设周期循环播放震动。
 - (void)startVibrateTimer {
     if (self.vibrateTimer || !self.vibrateEnabled || !lb_canshake()) return;
     __weak typeof(self) weakSelf = self;
-    self.vibrateTimer = [NSTimer scheduledTimerWithTimeInterval:0.25 repeats:YES block:^(__unused NSTimer *timer) {
+    self.vibrateTimer = [NSTimer scheduledTimerWithTimeInterval:3.0 repeats:YES block:^(__unused NSTimer *timer) {
         typeof(weakSelf) strongSelf = weakSelf;
         if (!strongSelf || !strongSelf.vibrateEnabled) return;
-        lb_dovibrate(strongSelf.rigidImpact);
+        lb_playrapid();
     }];
 }
 
@@ -603,6 +732,7 @@ static void lb_onhidevt(void *target, void *refcon, void *service, void *event) 
 // 打开运行 HUD 所需的私有框架。
 static BOOL lb_ldfw(void) {
     const char *frameworks[] = {
+        "/System/Library/Frameworks/IOKit.framework/IOKit",
         "/System/Library/PrivateFrameworks/GraphicsServices.framework/GraphicsServices",
         "/System/Library/PrivateFrameworks/BackBoardServices.framework/BackBoardServices",
         "/System/Library/PrivateFrameworks/SpringBoardServices.framework/SpringBoardServices",
@@ -636,6 +766,22 @@ static void lb_monexe(void) {
         exit(EXIT_SUCCESS);
     });
     dispatch_resume(lb_exesrc);
+}
+
+// 注册音量键 HID 监听。
+static void lb_setuphid(void) {
+    typedef struct __IOHIDEventSystemClient *LBHidCli;
+    LBHidCli (*create)(CFAllocatorRef) = (LBHidCli (*)(CFAllocatorRef))dlsym(RTLD_DEFAULT, "IOHIDEventSystemClientCreate");
+    void (*setmatch)(LBHidCli, CFDictionaryRef) = (void (*)(LBHidCli, CFDictionaryRef))dlsym(RTLD_DEFAULT, "IOHIDEventSystemClientSetMatching");
+    void (*reg)(LBHidCli, void (*)(void *, void *, void *, void *), void *, void *) = (void (*)(LBHidCli, void (*)(void *, void *, void *, void *), void *, void *))dlsym(RTLD_DEFAULT, "IOHIDEventSystemClientRegisterEventCallback");
+    void (*sched)(LBHidCli, dispatch_queue_t) = (void (*)(LBHidCli, dispatch_queue_t))dlsym(RTLD_DEFAULT, "IOHIDEventSystemClientScheduleWithDispatchQueue");
+    if (!create || !reg || !sched) return;
+    LBHidCli client = create(kCFAllocatorDefault);
+    if (!client) return;
+    if (setmatch) setmatch(client, NULL);
+    reg(client, lb_onhidevt, NULL, NULL);
+    dispatch_queue_t queue = dispatch_queue_create("com.iwmeiagent.lowbatcntdwn.hid", DISPATCH_QUEUE_SERIAL);
+    sched(client, queue);
 }
 
 // 运行全局 HUD 进程。
@@ -688,6 +834,7 @@ int lb_hudmain(void) {
     void (*pBKSHID)(void (*)(void *, void *, void *, void *)) =
         (void (*)(void (*)(void *, void *, void *, void *)))dlsym(RTLD_DEFAULT, "BKSHIDEventRegisterEventCallback");
     if (pBKSHID) pBKSHID(lb_onhidevt);
+    lb_setuphid();
 
     // iOS 15+ 需要额外初始化 GSEvent RunLoop 模式才能正常路由 BKS 事件。
     void (*gsEvtInit)(int) = (void (*)(int))dlsym(RTLD_DEFAULT, "GSEventInitialize");

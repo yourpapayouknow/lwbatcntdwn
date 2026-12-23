@@ -42,7 +42,7 @@ make package
 make inspect
 ```
 
-构建产物为 `build/LowBatCountdown-v1.1.1.tipa`。`make all` 会依次运行测试和打包。
+构建产物为 `build/LowBatCountdown-v1.2.0.tipa`。`make all` 会依次运行测试和打包。
 
 ### 安装到设备
 

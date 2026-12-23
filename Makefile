@@ -24,7 +24,7 @@ OBJECTS := $(patsubst Sources/%.m,$(BUILD)/%.o,$(M_SOURCES)) $(patsubst Sources/
 CFLAGS := -target $(TARGET) -isysroot $(SDK) -O2 -fvisibility=hidden -Wall -Wextra -Werror -ISources -I$(BUILD)
 OBJCFLAGS := $(CFLAGS) -fobjc-arc -fmodules
 SWIFTFLAGS := -target $(TARGET) -sdk $(SDK)
-LDFLAGS := $(SWIFTFLAGS) -Xlinker -dead_strip -framework Foundation -framework UIKit -framework CoreGraphics -framework QuartzCore -framework AudioToolbox
+LDFLAGS := $(SWIFTFLAGS) -Xlinker -dead_strip -framework Foundation -framework UIKit -framework CoreGraphics -framework QuartzCore -framework AudioToolbox -framework CoreHaptics
 
 .PHONY: all package simulator app test clean inspect serve icons
 .DELETE_ON_ERROR:
