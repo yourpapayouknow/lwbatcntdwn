@@ -17,3 +17,6 @@ The English legal documents (Terms-INTL.txt and Privacy-INTL.txt) are adapted fr
 
 The Chinese legal documents (Terms-CN.txt and Privacy-CN.txt) were prepared with reference to the MeEdu user protocol template and the DCloud privacy policy template provided by the create-about-iwmei skill, and adapted to this application's actual features and data practices.
 
+## Icons
+
+The application uses icons from MingCute Icons (https://github.com/mingcute-design/mingcute-icons), Copyright MingCute Design, licensed under the Apache License, Version 2.0. The icons are rasterized from the official SVG assets; see MingCute-LICENSE.txt for the full license text.

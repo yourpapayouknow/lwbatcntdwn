@@ -14,6 +14,7 @@ HOST_CC := xcrun --sdk macosx clang
 ICON_SOURCE := Resources/AppIcon-source.png
 ASSET_FILES := $(shell find Resources/Assets.xcassets -type f)
 LEGAL_FILES := $(wildcard Resources/Legal/Terms-CN.txt Resources/Legal/Privacy-CN.txt Resources/Legal/Terms-INTL.txt Resources/Legal/Privacy-INTL.txt)
+MC_FILES := $(wildcard Resources/Icons/*)
 
 M_SOURCES := Sources/main.m Sources/LBShared.m Sources/LBApp.m Sources/LBHud.m
 C_SOURCES := Sources/LBState.c
@@ -51,7 +52,7 @@ $(SWIFT_OBJECT): Sources/LBViews.swift Sources/LBHead.h Sources/LBState.h | $(BU
 $(BUILD)/LBApp.o: $(SWIFT_OBJECT)
 $(patsubst Sources/%.m,$(BUILD)/%.o,$(M_SOURCES)): Sources/LBHead.h Sources/LBState.h
 
-$(APP_DIR)/$(APP): $(OBJECTS) Makefile Resources/Info.plist Resources/entitlements.plist Resources/iwmei-avatar.jpg $(ASSET_FILES) $(LEGAL_FILES) LICENSE THIRD_PARTY_NOTICES.md
+$(APP_DIR)/$(APP): $(OBJECTS) Makefile Resources/Info.plist Resources/entitlements.plist Resources/iwmei-avatar.jpg $(ASSET_FILES) $(LEGAL_FILES) $(MC_FILES) LICENSE THIRD_PARTY_NOTICES.md
 	mkdir -p $(APP_DIR)
 	$(SWIFT) $(OBJECTS) $(LDFLAGS) -o $@
 	cp Resources/Info.plist $(APP_DIR)/Info.plist
@@ -65,9 +66,11 @@ $(APP_DIR)/$(APP): $(OBJECTS) Makefile Resources/Info.plist Resources/entitlemen
 ifneq ($(LEGAL_FILES),)
 	cp $(LEGAL_FILES) $(APP_DIR)/
 endif
+ifneq ($(MC_FILES),)
+	cp $(MC_FILES) $(APP_DIR)/
+endif
 ifeq ($(PLATFORM),iphoneos)
-	xcrun actool Resources/Assets.xcassets --compile $(APP_DIR) --platform $(PLATFORM) --minimum-deployment-target 15.0 --app-icon AppIcon --output-partial-info-plist $(BUILD)/asset-info.plist --target-device iphone --target-device ipad --output-format human-readable-text
-	/usr/libexec/PlistBuddy -c "Merge $(BUILD)/asset-info.plist" $(APP_DIR)/Info.plist 2>/dev/null || true
+	rm -f $(APP_DIR)/Assets.car
 	ldid -SResources/entitlements.plist $@
 endif
 
@@ -88,7 +91,11 @@ inspect: package
 	file $(APP_DIR)/$(APP)
 	plutil -lint $(APP_DIR)/Info.plist Resources/entitlements.plist
 	plutil -extract CFBundleIcons xml1 -o - $(APP_DIR)/Info.plist
-	test -f $(APP_DIR)/Assets.car
+	test -f $(APP_DIR)/AppIcon60x60@2x.png
+	test -f $(APP_DIR)/AppIcon60x60@3x.png
+	test -f $(APP_DIR)/AppIcon76x76@2x~ipad.png
+	test -f $(APP_DIR)/icon.png
+	test ! -f $(APP_DIR)/Assets.car
 	ldid -e $(APP_DIR)/$(APP)
 	unzip -l $(TIPA)
 

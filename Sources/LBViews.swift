@@ -22,9 +22,10 @@ private enum LBColor {
     static let quiet = rgb(0xA8A29E, 0x3B332E)
     static let text = Color(uiColor: ink)
     static let muted = Color(uiColor: quiet)
-    static let accent = Color(uiColor: rgb(0xFB923C, 0xA94F27))
+    static let accent = Color(uiColor: lb_accentcolor())
     static let primary = Color(uiColor: rgb(0xFB923C, 0xFF925B))
     static let tint = Color(uiColor: rgb(0x431D0D, 0xFFE2D2))
+    static let systemTint = lb_accentcolor()
 
     // 依据系统外观解析标准色。
     private static func rgb(_ dark: Int, _ light: Int) -> UIColor {
@@ -39,39 +40,31 @@ private enum LBColor {
         }
     }
 
-    // 为系统导航栏和 iOS 15 分组列表应用色卡。
+    // 为系统导航栏、列表和全局控件应用色卡。
     @MainActor static func apply() {
-        let tab = UITabBarAppearance()
-        tab.configureWithOpaqueBackground()
-        tab.backgroundColor = canvas
-        tab.shadowColor = line
-        let mutedText = quiet
-        let selectedText = rgb(0xFB923C, 0xA94F27)
-        let tabFont = UIFont.systemFont(ofSize: 13, weight: .semibold)
-        for item in [tab.stackedLayoutAppearance, tab.inlineLayoutAppearance, tab.compactInlineLayoutAppearance] {
-            item.normal.iconColor = mutedText
-            item.normal.titleTextAttributes = [.foregroundColor: mutedText, .font: tabFont]
-            item.selected.iconColor = selectedText
-            item.selected.titleTextAttributes = [.foregroundColor: selectedText, .font: tabFont]
-        }
-        tab.stackedLayoutAppearance.normal.titlePositionAdjustment = UIOffset(horizontal: 0, vertical: 3)
-        tab.stackedLayoutAppearance.selected.titlePositionAdjustment = UIOffset(horizontal: 0, vertical: 3)
-        UITabBar.appearance().standardAppearance = tab
-        UITabBar.appearance().scrollEdgeAppearance = tab
-
         let nav = UINavigationBarAppearance()
         nav.configureWithOpaqueBackground()
         nav.backgroundColor = canvas
         nav.shadowColor = .clear
         nav.titleTextAttributes = [.foregroundColor: ink, .font: UIFont.systemFont(ofSize: 22, weight: .semibold)]
         nav.largeTitleTextAttributes = [.foregroundColor: ink]
+        let button = UIBarButtonItemAppearance()
+        button.normal.titleTextAttributes = [.foregroundColor: systemTint]
+        button.highlighted.titleTextAttributes = [.foregroundColor: systemTint]
+        nav.buttonAppearance = button
+        nav.backButtonAppearance = button
+        nav.doneButtonAppearance = button
         UINavigationBar.appearance().standardAppearance = nav
         UINavigationBar.appearance().scrollEdgeAppearance = nav
+        UINavigationBar.appearance().compactAppearance = nav
+        UINavigationBar.appearance().tintColor = systemTint
+        UIBarButtonItem.appearance().tintColor = systemTint
 
         if #unavailable(iOS 16) {
             UITableView.appearance().backgroundColor = canvas
             UITableView.appearance().separatorColor = line
         }
+        UIView.appearance().tintColor = systemTint
     }
 }
 
@@ -91,6 +84,71 @@ private extension View {
         listRowBackground(Color(uiColor: LBColor.card))
             .listRowSeparatorTint(Color(uiColor: LBColor.line))
     }
+
+    // 为底栏页面应用切换过渡与可访问状态。
+    func lbpage(_ active: Bool, _ reduce: Bool) -> some View {
+        self
+            .opacity(active ? 1 : 0)
+            .scaleEffect(active || reduce ? 1 : 0.985)
+            .allowsHitTesting(active)
+            .accessibilityHidden(!active)
+            .zIndex(active ? 1 : 0)
+    }
+}
+
+// 渲染 MingCute 模板图标。
+private struct MCIcon: View {
+    let name: String
+    let size: CGFloat
+
+    var body: some View {
+        Image(uiImage: UIImage(named: name) ?? UIImage())
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+    }
+}
+
+// 定义三个底栏入口。
+private enum LBTab: CaseIterable, Hashable {
+    case status, settings, about
+
+    // 返回底栏标题。
+    var title: String {
+        switch self {
+        case .status: return "状态"
+        case .settings: return "设置"
+        case .about: return "关于"
+        }
+    }
+
+    // 返回未选中图标。
+    var icon: String {
+        switch self {
+        case .status: return "mc-battery-3"
+        case .settings: return "mc-settings-3"
+        case .about: return "mc-information"
+        }
+    }
+
+    // 返回选中图标。
+    var activeIcon: String {
+        switch self {
+        case .status: return "mc-battery-3-fill"
+        case .settings: return "mc-settings-3-fill"
+        case .about: return "mc-information-fill"
+        }
+    }
+}
+
+// 为底栏按钮提供按下反馈。
+private struct LBTabStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.55 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
 }
 
 @MainActor
@@ -100,6 +158,7 @@ private struct LBRoot: View {
         var id: Self { self }
     }
 
+    @State private var tab: LBTab = .status
     @State private var config = lb_ldcfg() as? [String: NSNumber] ?? [:]
     @State private var battery = UIDevice.current.batteryLevel
     @State private var charge = UIDevice.current.batteryState
@@ -112,14 +171,45 @@ private struct LBRoot: View {
     private var sleepStart: Int32 { config["sleepStart"]?.int32Value ?? Int32(LBSlpStart) }
     private var sleepEnd: Int32 { config["sleepEnd"]?.int32Value ?? Int32(LBSlpEnd) }
 
-    // 放置三个原生底栏入口。
+    // 放置三个可平滑切换的底栏入口。
     var body: some View {
-        TabView {
-            status.tabItem { Label("状态", systemImage: "battery.50") }
-            settings.tabItem { Label("设置", systemImage: "gearshape") }
-            LBAbout().tabItem { Label("关于", systemImage: "info.circle") }
+        ZStack {
+            status.lbpage(tab == .status, reduceMotion)
+            settings.lbpage(tab == .settings, reduceMotion)
+            LBAbout().lbpage(tab == .about, reduceMotion)
+        }
+        .background(Color(uiColor: LBColor.canvas).ignoresSafeArea())
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            tabbar
         }
         .tint(LBColor.accent)
+        .animation(reduceMotion ? .easeInOut(duration: 0.18)
+                                : .spring(response: 0.35, dampingFraction: 1.0), value: tab)
+    }
+
+    // 绘制三项底栏并响应切换。
+    private var tabbar: some View {
+        HStack(spacing: 0) {
+            ForEach(LBTab.allCases, id: \.self) { item in
+                Button {
+                    tab = item
+                } label: {
+                    VStack(spacing: 4) {
+                        MCIcon(name: tab == item ? item.activeIcon : item.icon, size: 26)
+                        Text(item.title)
+                            .font(.system(size: 13, weight: .semibold))
+                    }
+                    .foregroundColor(tab == item ? LBColor.accent : LBColor.muted)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 4)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(LBTabStyle())
+                .accessibilityLabel(item.title)
+                .accessibilityAddTraits(tab == item ? .isSelected : [])
+            }
+        }
+        .background(Color(uiColor: LBColor.canvas).ignoresSafeArea(edges: .bottom))
     }
 
     // 显示设备电量和生效配置。
@@ -134,14 +224,14 @@ private struct LBRoot: View {
                     .frame(minHeight: 304)
 
                     HStack(spacing: 4) {
-                        metric("触发电量", "\(config["threshold"]?.intValue ?? 5)%", "bolt")
-                        metric("倒计时", "\(config["duration"]?.intValue ?? 60)秒", "timer")
+                        metric("触发电量", "\(config["threshold"]?.intValue ?? 5)%", "mc-lightning")
+                        metric("倒计时", "\(config["duration"]?.intValue ?? 60)秒", "mc-stopwatch")
                     }
 
                     Section {
                         HStack(spacing: 4) {
-                            metric("触发时间", tmtext(sleepStart), "moon")
-                            metric("持续时间", slptext, "clock")
+                            metric("触发时间", tmtext(sleepStart), "mc-moon")
+                            metric("持续时间", slptext, "mc-clock")
                         }
                     } header: {
                         Text("睡眠监控")
@@ -206,8 +296,7 @@ private struct LBRoot: View {
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: level)
 
             VStack(spacing: 4) {
-                Image(systemName: charge == .charging ? "bolt.fill" : "battery.0")
-                    .font(.title2)
+                MCIcon(name: charge == .charging ? "mc-lightning-fill" : "mc-battery", size: 30)
                     .foregroundColor(LBColor.accent)
                 Text(value)
                     .font(.system(size: 56, weight: .semibold, design: .rounded))
@@ -235,7 +324,7 @@ private struct LBRoot: View {
     private var monbadge: some View {
         let enabled = config["enabled"]?.boolValue == true
         return HStack(spacing: 4) {
-            Image(systemName: enabled ? "checkmark.circle.fill" : "pause.circle")
+            MCIcon(name: enabled ? "mc-check-circle-fill" : "mc-pause-circle", size: 20)
             Text(enabled ? "监控已开启" : "监控已关闭")
         }
         .font(.subheadline.weight(.semibold))
@@ -249,8 +338,7 @@ private struct LBRoot: View {
     // 使用统一样式显示一项监控参数。
     private func metric(_ title: String, _ value: String, _ icon: String) -> some View {
         VStack(spacing: 4) {
-            Image(systemName: icon)
-                .font(.subheadline)
+            MCIcon(name: icon, size: 20)
                 .foregroundColor(LBColor.accent)
                 .accessibilityHidden(true)
             Text(value)
@@ -415,6 +503,7 @@ private struct LBRoot: View {
             lblrow(title, "\(Int(value.wrappedValue))\(unit)")
                 .accessibilityHidden(true)
             Slider(value: value, in: range, step: step) { Text(title) }
+                .tint(LBColor.primary)
                 .accessibilityValue("\(Int(value.wrappedValue))\(unit)")
         }
     }
@@ -485,14 +574,14 @@ private struct LBAbout: View {
                         if let image = UIImage(named: "iwmei-avatar.jpg") {
                             thumb(image, size: 40).clipShape(Circle())
                         } else {
-                            Image(systemName: "person.crop.circle")
+                            MCIcon(name: "mc-circle-user", size: 24)
                         }
                     }
                     lnkrow("项目仓库", "lwbatcntdwn", repo) {
                         if let icon {
                             thumb(icon, size: 40)
                         } else {
-                            Image(systemName: "chevron.left.forwardslash.chevron.right")
+                            MCIcon(name: "mc-code", size: 24)
                         }
                     }
                 }.lbrows()
@@ -500,24 +589,24 @@ private struct LBAbout: View {
                     NavigationLink {
                         LBLegal(.terms)
                     } label: {
-                        navlbl("用户协议", "doc.text")
+                        navlbl("用户协议", "mc-document-2")
                     }
                     NavigationLink {
                         LBLegal(.privacy)
                     } label: {
-                        navlbl("隐私政策", "hand.raised")
+                        navlbl("隐私政策", "mc-safe-shield")
                     }
                     NavigationLink {
                         LBFeedback()
                     } label: {
-                        navlbl("问题反馈", "exclamationmark.bubble")
+                        navlbl("问题反馈", "mc-message-circle-question-mark")
                     }
                 }.lbrows()
                 Section {
                     NavigationLink {
                         LBDiag(info: info)
                     } label: {
-                        navlbl("诊断与日志", "stethoscope")
+                        navlbl("诊断与日志", "mc-stethoscope")
                     }
                 } footer: {
                     Text("© 2026 iwmei. All rights reserved.")
@@ -557,10 +646,10 @@ private struct LBFeedback: View {
         List {
             Section {
                 lnkrow("联系邮箱", "realyourpapa@gmail.com", email) {
-                    Image(systemName: "envelope")
+                    MCIcon(name: "mc-mail", size: 24)
                 }
                 lnkrow("GitHub Issues", "提交问题或建议", issues) {
-                    Image(systemName: "exclamationmark.bubble")
+                    MCIcon(name: "mc-bug", size: 24)
                 }
             } footer: {
                 Text("反馈时请勿发送敏感信息")
@@ -578,7 +667,7 @@ private struct LBFeedback: View {
 // 对齐内部入口与操作图标。
 private func navlbl(_ title: String, _ icon: String) -> some View {
     HStack(spacing: 4) {
-        Image(systemName: icon)
+        MCIcon(name: icon, size: 24)
             .frame(width: 44)
             .foregroundColor(LBColor.accent)
             .accessibilityHidden(true)
@@ -606,8 +695,7 @@ private func lnkrow<Icon: View>(
                 }
             }
             Spacer()
-            Image(systemName: "arrow.up.right")
-                .font(.footnote)
+            MCIcon(name: "mc-external-link", size: 18)
                 .foregroundColor(LBColor.muted)
                 .accessibilityHidden(true)
         }
@@ -758,12 +846,12 @@ private struct LBDiag: View {
                 NavigationLink {
                     LBLogList(records: records)
                 } label: {
-                    navlbl("查看日志", "doc.text.magnifyingglass")
+                    navlbl("查看日志", "mc-file-search")
                 }
                 Button {
                     notice = .export
                 } label: {
-                    navlbl("导出日志", "square.and.arrow.up")
+                    navlbl("导出日志", "mc-square-arrow-up")
                 }
             }.lbrows()
         }
@@ -880,8 +968,7 @@ private struct LBLogList: View {
             Section {
                 if records.isEmpty {
                     VStack(spacing: 4) {
-                        Image(systemName: "checkmark.circle")
-                            .font(.title2)
+                        MCIcon(name: "mc-check-circle", size: 28)
                             .foregroundColor(LBColor.accent)
                             .accessibilityHidden(true)
                         Text("暂无日志")

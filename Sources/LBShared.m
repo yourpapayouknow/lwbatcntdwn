@@ -5,6 +5,17 @@ extern int posix_spawnattr_set_persona_np(const posix_spawnattr_t *attr, uid_t p
 extern int posix_spawnattr_set_persona_uid_np(const posix_spawnattr_t *attr, uid_t uid);
 extern int posix_spawnattr_set_persona_gid_np(const posix_spawnattr_t *attr, uid_t gid);
 
+// 返回应用主题强调色。
+UIColor *lb_accentcolor(void) {
+    return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+        uint32_t value = traits.userInterfaceStyle == UIUserInterfaceStyleDark ? 0xFB923C : 0xA94F27;
+        return [UIColor colorWithRed:((value >> 16) & 255) / 255.0
+                               green:((value >> 8) & 255) / 255.0
+                                blue:(value & 255) / 255.0
+                               alpha:1.0];
+    }];
+}
+
 // 返回当前平台的配置路径。
 static NSString *lb_cfgpath(void) {
 #if TARGET_OS_SIMULATOR

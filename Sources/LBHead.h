@@ -76,6 +76,9 @@ extern char **environ;
 + (instancetype)representationWithHIDEvent:(void *)event hidStreamIdentifier:(NSString *)identifier;
 @end
 
+// 返回应用主题强调色。
+UIColor *lb_accentcolor(void);
+
 // 读取共享配置文件。
 NSDictionary *lb_ldcfg(void);
 
