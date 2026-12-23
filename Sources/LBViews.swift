@@ -68,14 +68,47 @@ private enum LBColor {
     }
 }
 
+// 定义底栏高度环境值与测量键。
+private struct LBTabInsetKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+private extension EnvironmentValues {
+    var lbTabInset: CGFloat {
+        get { self[LBTabInsetKey.self] }
+        set { self[LBTabInsetKey.self] = newValue }
+    }
+}
+
+private struct LBTabHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+// 为页面滚动容器预留底栏高度。
+private struct LBTabInsetModifier: ViewModifier {
+    @Environment(\.lbTabInset) private var inset
+
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear.frame(height: inset)
+        }
+    }
+}
+
 private extension View {
+    // 为滚到底部的页面内容预留底栏空间。
+    func lbtabinset() -> some View { modifier(LBTabInsetModifier()) }
+
     // 为原生分组列表应用画布与卡片色。
     @ViewBuilder func lbpanel() -> some View {
         if #available(iOS 16, *) {
             scrollContentBackground(.hidden)
                 .background(Color(uiColor: LBColor.canvas))
+                .lbtabinset()
         } else {
             background(Color(uiColor: LBColor.canvas))
+                .lbtabinset()
         }
     }
 
@@ -166,6 +199,8 @@ private struct LBRoot: View {
     @State private var draftStart: Int32?
     @State private var draftEnd: Int32?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var tabHeight: CGFloat = 0
+    @State private var bottomSafe: CGFloat = 0
     private static let clockZone = TimeZone(secondsFromGMT: 0)!
 
     private var sleepStart: Int32 { config["sleepStart"]?.int32Value ?? Int32(LBSlpStart) }
@@ -179,9 +214,18 @@ private struct LBRoot: View {
             LBAbout().lbpage(tab == .about, reduceMotion)
         }
         .background(Color(uiColor: LBColor.canvas).ignoresSafeArea())
+        .background(
+            GeometryReader { geo in
+                Color.clear
+                    .onAppear { bottomSafe = geo.safeAreaInsets.bottom }
+                    .onChange(of: geo.safeAreaInsets.bottom) { value in bottomSafe = value }
+            }
+        )
         .safeAreaInset(edge: .bottom, spacing: 0) {
             tabbar
         }
+        .environment(\.lbTabInset, tabHeight + bottomSafe)
+        .onPreferenceChange(LBTabHeightKey.self) { tabHeight = $0 }
         .tint(LBColor.accent)
         .animation(reduceMotion ? .easeInOut(duration: 0.18)
                                 : .spring(response: 0.35, dampingFraction: 1.0), value: tab)
@@ -209,6 +253,11 @@ private struct LBRoot: View {
                 .accessibilityAddTraits(tab == item ? .isSelected : [])
             }
         }
+        .background(
+            GeometryReader { geo in
+                Color.clear.preference(key: LBTabHeightKey.self, value: geo.size.height)
+            }
+        )
         .background(Color(uiColor: LBColor.canvas).ignoresSafeArea(edges: .bottom))
     }
 
@@ -247,6 +296,7 @@ private struct LBRoot: View {
                 .frame(maxWidth: .infinity)
             }
             .background(Color(uiColor: LBColor.canvas))
+            .lbtabinset()
             .navigationTitle("状态")
             .navigationBarTitleDisplayMode(.inline)
         }
@@ -738,6 +788,7 @@ private struct LBLegal: View {
             .frame(maxWidth: .infinity)
         }
         .background(Color(uiColor: LBColor.canvas))
+        .lbtabinset()
         .navigationTitle(kind.title)
         .navigationBarTitleDisplayMode(.inline)
     }

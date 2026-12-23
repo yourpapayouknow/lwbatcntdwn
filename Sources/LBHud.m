@@ -116,28 +116,13 @@ static int lb_tmmin(NSDate *date) {
     return (int)comps.hour * 60 + (int)comps.minute;
 }
 
-// 加载并着色 MingCute 图标。
-static UIImage *lb_mcicon(NSString *name, CGFloat pt, UIColor *color) {
-    UIImage *image = [UIImage imageNamed:name];
-    if (!image) return nil;
-    UIImage *template = [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
-    UIImage *tinted = [template imageWithTintColor:color renderingMode:UIImageRenderingModeAlwaysOriginal];
-    UIGraphicsImageRendererFormat *fmt = [UIGraphicsImageRendererFormat defaultFormat];
-    fmt.opaque = NO;
-    fmt.scale = UIScreen.mainScreen.scale;
-    UIGraphicsImageRenderer *rndr = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(pt, pt) format:fmt];
-    return [rndr imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
-        (void)ctx;
-        [tinted drawInRect:CGRectMake(0, 0, pt, pt)];
-    }];
-}
-
 // 生成带月亮睡眠镂空的大锁图标。
 static UIImage *lb_mklockimg(CGFloat pt) {
     static UIImage *cached = nil;
     if (cached) return cached;
 
-    UIImage *lock = lb_mcicon(@"mc-lock-fill", pt, lb_accentcolor());
+    UIImageSymbolConfiguration *lockCfg = [UIImageSymbolConfiguration configurationWithPointSize:pt weight:UIImageSymbolWeightBold];
+    UIImage *lock = [[UIImage systemImageNamed:@"lock.fill" withConfiguration:lockCfg] imageWithTintColor:lb_accentcolor() renderingMode:UIImageRenderingModeAlwaysOriginal];
     if (!lock) return nil;
 
     CGSize size = lock.size;
@@ -150,7 +135,9 @@ static UIImage *lb_mklockimg(CGFloat pt) {
         [lock drawInRect:CGRectMake(0, 0, size.width, size.height)];
 
         CGFloat moonPt = pt * 0.38;
-        UIImage *moon = lb_mcicon(@"mc-moon-sleep-fill", moonPt, UIColor.blackColor);
+        UIImageSymbolConfiguration *moonCfg = [UIImageSymbolConfiguration configurationWithPointSize:moonPt weight:UIImageSymbolWeightBold];
+        UIImage *moon = [UIImage systemImageNamed:@"moon.zzz.fill" withConfiguration:moonCfg];
+        if (!moon) moon = [UIImage systemImageNamed:@"moon.fill" withConfiguration:moonCfg];
         if (moon) {
             CGSize mSize = moon.size;
             CGFloat bodyTop = size.height * 0.36;
@@ -526,7 +513,8 @@ static void lb_onhidevt(void *target, void *refcon, void *service, void *event) 
         self.batteryLabel.text = percent >= 0 ? [NSString stringWithFormat:@"当前电量 %d%%", percent] : @"当前电量未知";
     } else {
         self.iconHeight.constant = 130.0;
-        self.iconView.image = lb_mcicon(@"mc-battery", 125.0, UIColor.systemRedColor);
+        UIImageSymbolConfiguration *symCfg = [UIImageSymbolConfiguration configurationWithPointSize:125.0 weight:UIImageSymbolWeightSemibold];
+        self.iconView.image = [UIImage systemImageNamed:@"battery.0" withConfiguration:symCfg];
         self.iconView.tintColor = UIColor.systemRedColor;
         self.countLabel.hidden = NO;
         self.countLabel.text = [NSString stringWithFormat:@"%d", _state.remaining];
